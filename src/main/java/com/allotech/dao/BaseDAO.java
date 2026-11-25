@@ -181,9 +181,7 @@ public abstract class BaseDAO {
         }
     }
 
-    // =====================================================================
-    //  TRANSACTION
-    // =====================================================================
+
 
     /**
      * Execute plusieurs requetes "tout ou rien" : si l'une echoue, toutes sont annulees (rollback).
@@ -224,9 +222,7 @@ public abstract class BaseDAO {
         }
     }
 
-    // =====================================================================
-    //  OUTILS INTERNES
-    // =====================================================================
+
 
     /** Associe les parametres aux "?" de la requete. */
     private static void lier(PreparedStatement ps, Object[] params) throws SQLException {
@@ -246,9 +242,7 @@ public abstract class BaseDAO {
         }
     }
 
-    // =====================================================================
-    //  OUTILS DE LECTURE POUR LES ROWMAPPER (valeurs pouvant etre NULL)
-    // =====================================================================
+
 
     /** Colonne DATETIME -> LocalDateTime (null si la colonne est NULL). */
     protected static LocalDateTime getDateTime(ResultSet rs, String colonne) throws SQLException {

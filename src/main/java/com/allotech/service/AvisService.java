@@ -80,27 +80,6 @@ public class AvisService extends BaseDAO {
         return avisDAO.findByDemandeId(demandeId);
     }
 
-    public boolean supprimerAvis(int avisId) {
-        return inTransaction(cnx -> {
-            Optional<Integer> technicienIdOpt = queryOne(
-                    cnx,
-                    "SELECT technicien_id FROM avis WHERE id = ?",
-                    rs -> rs.getInt("technicien_id"),
-                    avisId
-            );
-            if (technicienIdOpt.isEmpty()) {
-                return false;
-            }
-            int technicienId = technicienIdOpt.get();
-            int supprime = executeUpdate(cnx, "DELETE FROM avis WHERE id = ?", avisId);
-            if (supprime > 0) {
-                recalculerEtMettreAJourScoreTechnicien(cnx, technicienId);
-                return true;
-            }
-            return false;
-        });
-    }
-
     private void validerDemandeAccepteePourAvis(Connection cnx, int demandeId, int clientId, int technicienId) {
         String sql = """
                 SELECT d.statut, d.technicien_id, p.client_id
