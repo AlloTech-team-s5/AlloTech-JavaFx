@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+
+<BorderPane prefHeight="740.0" prefWidth="1180.0" xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="com.allotech.controller.ShellController">
+
+    <left>
+        <VBox prefWidth="240.0" spacing="8.0" styleClass="sidebar">
+            <Label styleClass="sidebar-titre" text="AlloTech" />
+            <Label fx:id="lblRole" styleClass="sidebar-sous-titre" text="ESPACE TECHNICIEN" />
+            <Region prefHeight="18.0" />
+
+            <Button maxWidth="Infinity" onAction="#ouvrirPlaceholderTechProfil" styleClass="bouton-menu" text="Mon profil" />
+            <Button maxWidth="Infinity" onAction="#ouvrirPlaceholderTechMessages" styleClass="bouton-menu" text="Messages &amp; invitations" />
+            <Button maxWidth="Infinity" onAction="#ouvrirPlaceholderTechAvis" styleClass="bouton-menu" text="Avis &amp; signalements" />
+            <Button maxWidth="Infinity" onAction="#ouvrirPlaceholderTechAbonnement" styleClass="bouton-menu" text="Mon abonnement" />
+            <Button maxWidth="Infinity" onAction="#ouvrirParametres" styleClass="bouton-menu" text="Paramètres" />
+
+            <Region VBox.vgrow="ALWAYS" />
+            <Label fx:id="lblUtilisateur" style="-fx-text-fill: #F6D5F7; -fx-font-weight: bold;" wrapText="true" />
+            <Button maxWidth="Infinity" onAction="#seDeconnecter" styleClass="bouton-secondaire" text="Se déconnecter" />
+        </VBox>
+    </left>
+
+    <top>
+        <HBox alignment="CENTER_LEFT" styleClass="entete-shell">
+            <Label fx:id="lblTitrePage" styleClass="titre-page" text="Espace Technicien" />
+        </HBox>
+    </top>
+
+    <center>
+        <StackPane fx:id="zoneContenu" />
+    </center>
+</BorderPane>
