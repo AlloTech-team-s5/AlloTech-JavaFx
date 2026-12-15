@@ -37,7 +37,7 @@ class MessagerieServiceTest {
         try (Connection cnx = DriverManager.getConnection(DB_URL, DB_USER, DB_PASS)) {
             int categorieId = insertCategorie(cnx, "TestCatMsg_" + suffix);
             clientId = insertClient(cnx, "client_msg_" + suffix + "@test.ma", "Rabat");
-            technicienId = insertTechnicien(cnx, "tech_msg_" + suffix + "@test.ma", "CIN_MSG_" + suffix, categorieId, "Rabat");
+            technicienId = insertTechnicien(cnx, "tech_msg_" + suffix + "@test.ma", "M" + suffix, categorieId, "Rabat");
             int problemeId = insertProbleme(cnx, clientId, "Panne électrique", "Test messagerie");
             demandeAccepteeId = insertDemande(cnx, problemeId, technicienId, "ACCEPTEE");
         } catch (SQLException e) {
