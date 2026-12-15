@@ -28,6 +28,7 @@ class MessagerieServiceTest {
     private int clientId;
     private int technicienId;
     private int demandeAccepteeId;
+    private int categorieId;
 
     @BeforeEach
     void setUp() {
@@ -35,7 +36,7 @@ class MessagerieServiceTest {
         String suffix = String.valueOf(System.nanoTime());
 
         try (Connection cnx = DriverManager.getConnection(DB_URL, DB_USER, DB_PASS)) {
-            int categorieId = insertCategorie(cnx, "TestCatMsg_" + suffix);
+            categorieId = insertCategorie(cnx, "TestCatMsg_" + suffix);
             clientId = insertClient(cnx, "client_msg_" + suffix + "@test.ma", "Rabat");
             technicienId = insertTechnicien(cnx, "tech_msg_" + suffix + "@test.ma", "M" + suffix, categorieId, "Rabat");
             int problemeId = insertProbleme(cnx, clientId, "Panne électrique", "Test messagerie");
@@ -55,6 +56,10 @@ class MessagerieServiceTest {
             try (PreparedStatement ps = cnx.prepareStatement("DELETE FROM utilisateur WHERE id IN (?, ?)")) {
                 ps.setInt(1, clientId);
                 ps.setInt(2, technicienId);
+                ps.executeUpdate();
+            }
+            try (PreparedStatement ps = cnx.prepareStatement("DELETE FROM categorie WHERE id = ?")) {
+                ps.setInt(1, categorieId);
                 ps.executeUpdate();
             }
         } catch (SQLException ignored) {
