@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.layout.FlowPane?>
+<?import javafx.scene.layout.GridPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+
+<ScrollPane fitToWidth="true" hbarPolicy="NEVER" styleClass="scroll-transparent"
+            xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="com.allotech.controller.ProfilTechnicienController">
+    <VBox spacing="16.0">
+        <VBox spacing="3.0">
+            <Label fx:id="lblTitrePage" styleClass="titre-page" text="Profil public" />
+            <Label styleClass="texte-secondaire" text="Informations publiques, disponibilités, réalisations et avis vérifiés." />
+        </VBox>
+
+        <VBox spacing="20.0" styleClass="carte">
+            <padding>
+                <Insets bottom="26.0" left="26.0" right="26.0" top="22.0" />
+            </padding>
+
+            <!-- Barre d'actions superieure (Figma 10) -->
+            <HBox alignment="CENTER_LEFT" spacing="10.0">
+                <Button onAction="#retour" styleClass="bouton-lien" text="← Retour aux résultats" />
+                <Region HBox.hgrow="ALWAYS" />
+                <Button fx:id="btnGoogleMaps" onAction="#ouvrirGoogleMaps" styleClass="bouton-secondaire" text="Voir sur Google Maps" />
+                <Button fx:id="btnSignaler" onAction="#ouvrirModalSignalement" styleClass="bouton-contour-rouge" text="⚠ Signaler ce technicien" />
+                <Button fx:id="btnEnvoyerDemande" onAction="#ouvrirModalDemande" styleClass="bouton-principal" text="Envoyer une demande" />
+            </HBox>
+
+            <!-- Identite publique -->
+            <HBox alignment="CENTER_LEFT" spacing="20.0">
+                <StackPane fx:id="avatarContainer" prefHeight="84.0" prefWidth="84.0" />
+                <VBox spacing="4.0">
+                    <Label fx:id="lblNomTechnicien" style="-fx-font-size: 22px; -fx-font-weight: bold; -fx-text-fill: #351C4D;" />
+                    <Label fx:id="lblMetaTechnicien" styleClass="texte-secondaire" style="-fx-font-size: 13px;" />
+                    <Label fx:id="lblExperience" styleClass="texte-secondaire" wrapText="true" />
+                    <Label fx:id="lblScoreTechnicien" style="-fx-font-weight: bold; -fx-font-size: 13px; -fx-text-fill: #351C4D;" />
+                </VBox>
+            </HBox>
+
+            <!-- Calendrier de disponibilite -->
+            <VBox spacing="10.0">
+                <HBox alignment="CENTER_LEFT">
+                    <Label styleClass="titre-carte" text="Calendrier de disponibilité" HBox.hgrow="ALWAYS" maxWidth="Infinity" />
+                    <Label styleClass="texte-secondaire" text="Lecture seule" />
+                </HBox>
+                <HBox fx:id="joursContainer" spacing="10.0" />
+            </VBox>
+
+            <!-- Galerie photos -->
+            <VBox spacing="10.0">
+                <Label styleClass="titre-carte" text="Galerie de photos des travaux réalisés" />
+                <FlowPane fx:id="galerieContainer" hgap="14.0" vgap="14.0" />
+            </VBox>
+
+            <!-- Avis clients recus -->
+            <VBox spacing="10.0">
+                <Label styleClass="titre-carte" text="Avis clients reçus" />
+                <GridPane fx:id="avisGrid" hgap="14.0" vgap="12.0" />
+            </VBox>
+
+            <Label styleClass="texte-secondaire" style="-fx-font-size: 11px;"
+                   text="Confidentialité : ni numéro de téléphone ni CIN affichés sur le profil public." />
+        </VBox>
+    </VBox>
+</ScrollPane>
