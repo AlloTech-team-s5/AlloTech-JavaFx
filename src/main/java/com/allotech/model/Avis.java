@@ -3,6 +3,9 @@ package com.allotech.model;
 import java.time.LocalDate;
 import java.util.Objects;
 
+/**
+ * Avis client sur une demande acceptee (table {@code avis}, RF17, RF27, RG11).
+ */
 public class Avis {
 
     private int id;
@@ -12,6 +15,11 @@ public class Avis {
     private int note;
     private String commentaire;
     private LocalDate dateAvis;
+
+    // Champs enrichis pour l'affichage
+    private String clientNom;
+    private String technicienNom;
+    private String titreProbleme;
 
     public Avis() {
     }
@@ -88,27 +96,43 @@ public class Avis {
         this.dateAvis = dateAvis;
     }
 
+    public String getClientNom() {
+        return clientNom;
+    }
+
+    public void setClientNom(String clientNom) {
+        this.clientNom = clientNom;
+    }
+
+    public String getTechnicienNom() {
+        return technicienNom;
+    }
+
+    public void setTechnicienNom(String technicienNom) {
+        this.technicienNom = technicienNom;
+    }
+
+    public String getTitreProbleme() {
+        return titreProbleme;
+    }
+
+    public void setTitreProbleme(String titreProbleme) {
+        this.titreProbleme = titreProbleme;
+    }
+
     @Override
     public boolean equals(Object o) {
-        if (this == o) return true;
-        if (!(o instanceof Avis avis)) return false;
+        if (this == o) {
+            return true;
+        }
+        if (!(o instanceof Avis avis)) {
+            return false;
+        }
         return id != 0 && id == avis.id;
     }
 
     @Override
     public int hashCode() {
         return Objects.hash(id);
-    }
-
-    @Override
-    public String toString() {
-        return "Avis{" +
-                "id=" + id +
-                ", demandeId=" + demandeId +
-                ", clientId=" + clientId +
-                ", technicienId=" + technicienId +
-                ", note=" + note +
-                ", dateAvis=" + dateAvis +
-                '}';
     }
 }

@@ -1,12 +1,13 @@
 package com.allotech.dao;
 
 import com.allotech.model.Avis;
+import com.allotech.util.DBConnection;
+import com.allotech.util.DatabaseTestSupport;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.sql.Connection;
-import java.sql.DriverManager;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -16,13 +17,12 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class AvisDAOTest {
-
-    private static final String DB_URL = "jdbc:mysql://localhost:3306/allotech?useSSL=false&serverTimezone=UTC";
-    private static final String DB_USER = "root";
-    private static final String DB_PASS = "";
 
     private AvisDAO avisDAO;
     private int categorieId;
@@ -33,10 +33,11 @@ class AvisDAOTest {
 
     @BeforeEach
     void setUp() {
+        DatabaseTestSupport.exigerBaseDeDonnees();
         avisDAO = new AvisDAO();
         String suffix = String.valueOf(System.nanoTime());
 
-        try (Connection cnx = DriverManager.getConnection(DB_URL, DB_USER, DB_PASS)) {
+        try (Connection cnx = DBConnection.getConnection()) {
             categorieId = insertCategorie(cnx, "CatDAO_" + suffix);
             clientId = insertClient(cnx, "client_dao_" + suffix + "@test.ma", "Agadir");
             technicienId = insertTechnicien(cnx, "tech_dao_" + suffix + "@test.ma", "CIN_" + suffix, categorieId, "Agadir");
@@ -49,7 +50,10 @@ class AvisDAOTest {
 
     @AfterEach
     void tearDown() {
-        try (Connection cnx = DriverManager.getConnection(DB_URL, DB_USER, DB_PASS)) {
+        if (demandeId == 0 && clientId == 0 && categorieId == 0) {
+            return;
+        }
+        try (Connection cnx = DBConnection.getConnection()) {
             try (PreparedStatement ps = cnx.prepareStatement("DELETE FROM avis WHERE demande_id = ?")) {
                 ps.setInt(1, demandeId);
                 ps.executeUpdate();
@@ -60,14 +64,6 @@ class AvisDAOTest {
             }
             try (PreparedStatement ps = cnx.prepareStatement("DELETE FROM probleme WHERE id = ?")) {
                 ps.setInt(1, problemeId);
-                ps.executeUpdate();
-            }
-            try (PreparedStatement ps = cnx.prepareStatement("DELETE FROM technicien WHERE id = ?")) {
-                ps.setInt(1, technicienId);
-                ps.executeUpdate();
-            }
-            try (PreparedStatement ps = cnx.prepareStatement("DELETE FROM client WHERE id = ?")) {
-                ps.setInt(1, clientId);
                 ps.executeUpdate();
             }
             try (PreparedStatement ps = cnx.prepareStatement("DELETE FROM utilisateur WHERE id IN (?, ?)")) {
@@ -126,8 +122,7 @@ class AvisDAOTest {
     }
 
     private int insertCategorie(Connection cnx, String nom) throws SQLException {
-        String sql = "INSERT INTO categorie (nom, actif) VALUES (?, TRUE)";
-        try (PreparedStatement ps = cnx.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+        try (PreparedStatement ps = cnx.prepareStatement("INSERT INTO categorie (nom, actif) VALUES (?, TRUE)", Statement.RETURN_GENERATED_KEYS)) {
             ps.setString(1, nom);
             ps.executeUpdate();
             try (ResultSet rs = ps.getGeneratedKeys()) {
@@ -138,9 +133,10 @@ class AvisDAOTest {
     }
 
     private int insertClient(Connection cnx, String email, String ville) throws SQLException {
-        String sql = "INSERT INTO utilisateur (nom_complet, email, mot_de_passe, ville, role, statut_compte) VALUES ('Client DAO', ?, '$2a$10$hash', ?, 'CLIENT', 'APPROUVE')";
         int userId;
-        try (PreparedStatement ps = cnx.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+        try (PreparedStatement ps = cnx.prepareStatement(
+                "INSERT INTO utilisateur (nom_complet, email, mot_de_passe, ville, role, statut_compte) VALUES ('Client DAO', ?, '$2a$10$hash', ?, 'CLIENT', 'APPROUVE')",
+                Statement.RETURN_GENERATED_KEYS)) {
             ps.setString(1, email);
             ps.setString(2, ville);
             ps.executeUpdate();
@@ -157,9 +153,10 @@ class AvisDAOTest {
     }
 
     private int insertTechnicien(Connection cnx, String email, String cin, int catId, String ville) throws SQLException {
-        String sqlUser = "INSERT INTO utilisateur (nom_complet, email, mot_de_passe, ville, role, statut_compte) VALUES ('Tech DAO', ?, '$2a$10$hash', ?, 'TECHNICIEN', 'APPROUVE')";
         int userId;
-        try (PreparedStatement ps = cnx.prepareStatement(sqlUser, Statement.RETURN_GENERATED_KEYS)) {
+        try (PreparedStatement ps = cnx.prepareStatement(
+                "INSERT INTO utilisateur (nom_complet, email, mot_de_passe, ville, role, statut_compte) VALUES ('Tech DAO', ?, '$2a$10$hash', ?, 'TECHNICIEN', 'APPROUVE')",
+                Statement.RETURN_GENERATED_KEYS)) {
             ps.setString(1, email);
             ps.setString(2, ville);
             ps.executeUpdate();
@@ -168,8 +165,8 @@ class AvisDAOTest {
                 userId = rs.getInt(1);
             }
         }
-        String sqlTech = "INSERT INTO technicien (id, categorie_id, cin, photo_cin, score_moyenne, nombre_soumissions) VALUES (?, ?, ?, 'cin.png', 0.00, 1)";
-        try (PreparedStatement ps = cnx.prepareStatement(sqlTech)) {
+        try (PreparedStatement ps = cnx.prepareStatement(
+                "INSERT INTO technicien (id, categorie_id, cin, photo_cin, score_moyenne, nombre_soumissions) VALUES (?, ?, ?, 'cin.png', 0.00, 1)")) {
             ps.setInt(1, userId);
             ps.setInt(2, catId);
             ps.setString(3, cin);
@@ -179,8 +176,9 @@ class AvisDAOTest {
     }
 
     private int insertProbleme(Connection cnx, int cliId, String titre, String desc) throws SQLException {
-        String sql = "INSERT INTO probleme (client_id, titre, description) VALUES (?, ?, ?)";
-        try (PreparedStatement ps = cnx.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+        try (PreparedStatement ps = cnx.prepareStatement(
+                "INSERT INTO probleme (client_id, titre, description) VALUES (?, ?, ?)",
+                Statement.RETURN_GENERATED_KEYS)) {
             ps.setInt(1, cliId);
             ps.setString(2, titre);
             ps.setString(3, desc);
@@ -193,8 +191,9 @@ class AvisDAOTest {
     }
 
     private int insertDemande(Connection cnx, int probId, int techId, String statut, Double prixConvenu) throws SQLException {
-        String sql = "INSERT INTO demande (probleme_id, technicien_id, date_expiration, statut, prix_convenu) VALUES (?, ?, ?, ?, ?)";
-        try (PreparedStatement ps = cnx.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+        try (PreparedStatement ps = cnx.prepareStatement(
+                "INSERT INTO demande (probleme_id, technicien_id, date_expiration, statut, prix_convenu) VALUES (?, ?, ?, ?, ?)",
+                Statement.RETURN_GENERATED_KEYS)) {
             ps.setInt(1, probId);
             ps.setInt(2, techId);
             ps.setObject(3, LocalDateTime.now().plusHours(24));

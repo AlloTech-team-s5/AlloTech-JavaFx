@@ -3,11 +3,15 @@ package com.allotech.model;
 import java.time.LocalDateTime;
 import java.util.Objects;
 
+/**
+ * Message echange dans une conversation (table {@code message}, RF16, RF26).
+ */
 public class Message {
 
     private int id;
     private int conversationId;
     private int expediteurId;
+    private String expediteurNom;
     private String contenu;
     private LocalDateTime dateEnvoi;
     private boolean lu;
@@ -58,6 +62,14 @@ public class Message {
         this.expediteurId = expediteurId;
     }
 
+    public String getExpediteurNom() {
+        return expediteurNom;
+    }
+
+    public void setExpediteurNom(String expediteurNom) {
+        this.expediteurNom = expediteurNom;
+    }
+
     public String getContenu() {
         return contenu;
     }
@@ -84,24 +96,17 @@ public class Message {
 
     @Override
     public boolean equals(Object o) {
-        if (this == o) return true;
-        if (!(o instanceof Message message)) return false;
+        if (this == o) {
+            return true;
+        }
+        if (!(o instanceof Message message)) {
+            return false;
+        }
         return id != 0 && id == message.id;
     }
 
     @Override
     public int hashCode() {
         return Objects.hash(id);
-    }
-
-    @Override
-    public String toString() {
-        return "Message{" +
-                "id=" + id +
-                ", conversationId=" + conversationId +
-                ", expediteurId=" + expediteurId +
-                ", dateEnvoi=" + dateEnvoi +
-                ", lu=" + lu +
-                '}';
     }
 }

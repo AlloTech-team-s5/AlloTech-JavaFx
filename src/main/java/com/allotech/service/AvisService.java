@@ -1,8 +1,10 @@
 package com.allotech.service;
 
 import com.allotech.dao.AvisDAO;
+import com.allotech.dao.AvisDAO.DemandeAccepteePourAvis;
 import com.allotech.dao.BaseDAO;
 import com.allotech.model.Avis;
+import com.allotech.model.TypeNotification;
 import com.allotech.util.DataAccessException;
 
 import java.sql.Connection;
@@ -13,17 +15,26 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 
+/**
+ * Service metier des avis clients et du calcul du score moyen (RF17, RF19, RF27, RF39, RF40, RG11).
+ */
 public class AvisService extends BaseDAO {
 
     private final AvisDAO avisDAO;
+    private final NotificationService notificationService;
 
     public AvisService() {
-        this(new AvisDAO());
+        this(new AvisDAO(), new NotificationService());
     }
 
     public AvisService(AvisDAO avisDAO) {
+        this(avisDAO, null);
+    }
+
+    public AvisService(AvisDAO avisDAO, NotificationService notificationService) {
         super("les avis");
         this.avisDAO = avisDAO;
+        this.notificationService = notificationService;
     }
 
     public Avis ajouterAvis(int demandeId, int clientId, int technicienId, int note, String commentaire) {
@@ -34,7 +45,7 @@ public class AvisService extends BaseDAO {
             throw new IllegalArgumentException("Identifiants de demande, client ou technicien invalides.");
         }
 
-        return inTransaction(cnx -> {
+        Avis avis = inTransaction(cnx -> {
             validerDemandeAccepteePourAvis(cnx, demandeId, clientId, technicienId);
 
             if (existsByDemandeIdTxn(cnx, demandeId)) {
@@ -58,10 +69,28 @@ public class AvisService extends BaseDAO {
             );
 
             recalculerEtMettreAJourScoreTechnicien(cnx, technicienId);
-
-            Avis avis = new Avis(id, demandeId, clientId, technicienId, note, commentaireNettoye, dateAvis);
-            return avis;
+            return new Avis(id, demandeId, clientId, technicienId, note, commentaireNettoye, dateAvis);
         });
+
+        if (notificationService != null) {
+            try {
+                notificationService.creer(technicienId, TypeNotification.NOUVEL_AVIS,
+                        "Vous avez reçu un nouvel avis (" + note + "/5 étoiles).", avis.getId());
+            } catch (RuntimeException ignored) {
+            }
+        }
+        return avis;
+    }
+
+    public static double calculerMoyenne(List<Integer> notes) {
+        if (notes == null || notes.isEmpty()) {
+            return 0.0;
+        }
+        double sum = 0.0;
+        for (int n : notes) {
+            sum += n;
+        }
+        return Math.round((sum / notes.size()) * 100.0) / 100.0;
     }
 
     public double recalculerScoreTechnicien(int technicienId) {
@@ -74,6 +103,10 @@ public class AvisService extends BaseDAO {
 
     public List<Avis> listerAvisClient(int clientId) {
         return avisDAO.findByClientId(clientId);
+    }
+
+    public List<DemandeAccepteePourAvis> listerDemandesAccepteesClient(int clientId) {
+        return avisDAO.findDemandesAccepteesClient(clientId);
     }
 
     public Optional<Avis> trouverAvisParDemande(int demandeId) {

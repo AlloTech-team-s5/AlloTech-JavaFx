@@ -2,10 +2,15 @@ package com.allotech.dao;
 
 import com.allotech.model.Message;
 
+import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
+/**
+ * Acces MySQL pour la table {@code message}.
+ */
 public class MessageDAO extends BaseDAO implements CrudDAO<Message> {
 
     private static final RowMapper<Message> MAPPER = rs -> new Message(
@@ -32,11 +37,14 @@ public class MessageDAO extends BaseDAO implements CrudDAO<Message> {
     }
 
     public List<Message> findByConversationId(int conversationId) {
-        return queryList(
-                "SELECT * FROM message WHERE conversation_id = ? ORDER BY date_envoi ASC, id ASC",
-                MAPPER,
-                conversationId
-        );
+        String sql = """
+                SELECT m.*, u.nom_complet AS expediteur_nom
+                FROM message m
+                LEFT JOIN utilisateur u ON u.id = m.expediteur_id
+                WHERE m.conversation_id = ?
+                ORDER BY m.date_envoi ASC, m.id ASC
+                """;
+        return queryList(sql, MessageDAO::mapperAvecAuteur, conversationId);
     }
 
     public int marquerCommeLus(int conversationId, int lecteurId) {
@@ -86,5 +94,18 @@ public class MessageDAO extends BaseDAO implements CrudDAO<Message> {
     @Override
     public boolean delete(int id) {
         return executeUpdate("DELETE FROM message WHERE id = ?", id) > 0;
+    }
+
+    private static Message mapperAvecAuteur(ResultSet rs) throws SQLException {
+        Message m = new Message(
+                rs.getInt("id"),
+                rs.getInt("conversation_id"),
+                rs.getInt("expediteur_id"),
+                rs.getString("contenu"),
+                getDateTime(rs, "date_envoi"),
+                rs.getBoolean("lu")
+        );
+        m.setExpediteurNom(rs.getString("expediteur_nom"));
+        return m;
     }
 }
