@@ -3,12 +3,11 @@ package com.allotech.dao;
 import com.allotech.model.Disponibilite;
 import com.allotech.model.JourSemaine;
 
-import java.sql.Time;
 import java.util.List;
 import java.util.Optional;
 
 /**
- * Acces MySQL pour la table {@code disponibilite} (CRUD complet des creneaux horaires).
+ * Acces MySQL a la table {@code disponibilite} : CRUD des creneaux horaires.
  */
 public class DisponibiliteDAO extends BaseDAO implements CrudDAO<Disponibilite> {
 
@@ -26,10 +25,7 @@ public class DisponibiliteDAO extends BaseDAO implements CrudDAO<Disponibilite> 
 
     @Override
     public List<Disponibilite> findAll() {
-        return queryList(
-                "SELECT * FROM disponibilite ORDER BY technicien_id, FIELD(jour_semaine,'LUNDI','MARDI','MERCREDI','JEUDI','VENDREDI','SAMEDI','DIMANCHE'), heure_debut",
-                MAPPER
-        );
+        return queryList("SELECT * FROM disponibilite ORDER BY technicien_id, jour_semaine, heure_debut", MAPPER);
     }
 
     @Override
@@ -37,33 +33,18 @@ public class DisponibiliteDAO extends BaseDAO implements CrudDAO<Disponibilite> 
         return queryOne("SELECT * FROM disponibilite WHERE id = ?", MAPPER, id);
     }
 
-    public List<Disponibilite> findByTechnicienId(int technicienId) {
+    public List<Disponibilite> findByTechnicien(int technicienId) {
         return queryList(
                 "SELECT * FROM disponibilite WHERE technicien_id = ? "
                         + "ORDER BY FIELD(jour_semaine,'LUNDI','MARDI','MERCREDI','JEUDI','VENDREDI','SAMEDI','DIMANCHE'), heure_debut",
-                MAPPER,
-                technicienId
-        );
-    }
-
-    public List<Disponibilite> findByTechnicienAndJour(int technicienId, JourSemaine jour) {
-        return queryList(
-                "SELECT * FROM disponibilite WHERE technicien_id = ? AND jour_semaine = ? ORDER BY heure_debut",
-                MAPPER,
-                technicienId,
-                jour
-        );
+                MAPPER, technicienId);
     }
 
     @Override
     public Disponibilite insert(Disponibilite d) {
         int id = executeInsert(
                 "INSERT INTO disponibilite (technicien_id, jour_semaine, heure_debut, heure_fin) VALUES (?, ?, ?, ?)",
-                d.getTechnicienId(),
-                d.getJourSemaine(),
-                Time.valueOf(d.getHeureDebut()),
-                Time.valueOf(d.getHeureFin())
-        );
+                d.getTechnicienId(), d.getJourSemaine(), d.getHeureDebut(), d.getHeureFin());
         d.setId(id);
         return d;
     }
@@ -72,11 +53,7 @@ public class DisponibiliteDAO extends BaseDAO implements CrudDAO<Disponibilite> 
     public boolean update(Disponibilite d) {
         return executeUpdate(
                 "UPDATE disponibilite SET jour_semaine = ?, heure_debut = ?, heure_fin = ? WHERE id = ?",
-                d.getJourSemaine(),
-                Time.valueOf(d.getHeureDebut()),
-                Time.valueOf(d.getHeureFin()),
-                d.getId()
-        ) > 0;
+                d.getJourSemaine(), d.getHeureDebut(), d.getHeureFin(), d.getId()) > 0;
     }
 
     @Override
@@ -84,20 +61,13 @@ public class DisponibiliteDAO extends BaseDAO implements CrudDAO<Disponibilite> 
         return executeUpdate("DELETE FROM disponibilite WHERE id = ?", id) > 0;
     }
 
-    public void remplacerPourTechnicien(int technicienId, List<Disponibilite> creneaux) {
+    public void remplacerHorairesTechnicien(int technicienId, List<Disponibilite> nouveaux) {
         inTransaction(cnx -> {
             executeUpdate(cnx, "DELETE FROM disponibilite WHERE technicien_id = ?", technicienId);
-            for (Disponibilite d : creneaux) {
-                int id = executeInsert(
-                        cnx,
+            for (Disponibilite d : nouveaux) {
+                executeInsert(cnx,
                         "INSERT INTO disponibilite (technicien_id, jour_semaine, heure_debut, heure_fin) VALUES (?, ?, ?, ?)",
-                        technicienId,
-                        d.getJourSemaine(),
-                        Time.valueOf(d.getHeureDebut()),
-                        Time.valueOf(d.getHeureFin())
-                );
-                d.setId(id);
-                d.setTechnicienId(technicienId);
+                        technicienId, d.getJourSemaine(), d.getHeureDebut(), d.getHeureFin());
             }
             return null;
         });

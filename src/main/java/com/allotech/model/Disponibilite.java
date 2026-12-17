@@ -1,10 +1,9 @@
 package com.allotech.model;
 
 import java.time.LocalTime;
-import java.util.Objects;
 
 /**
- * Creneau horaire hebdomadaire d'un technicien (table {@code disponibilite}, RF21).
+ * Creneau horaire de disponibilite d'un technicien (table {@code disponibilite}).
  */
 public class Disponibilite {
 
@@ -18,11 +17,13 @@ public class Disponibilite {
     }
 
     public Disponibilite(int technicienId, JourSemaine jourSemaine, LocalTime heureDebut, LocalTime heureFin) {
-        this(0, technicienId, jourSemaine, heureDebut, heureFin);
+        this.technicienId = technicienId;
+        this.jourSemaine = jourSemaine;
+        this.heureDebut = heureDebut;
+        this.heureFin = heureFin;
     }
 
-    public Disponibilite(int id, int technicienId, JourSemaine jourSemaine,
-                         LocalTime heureDebut, LocalTime heureFin) {
+    public Disponibilite(int id, int technicienId, JourSemaine jourSemaine, LocalTime heureDebut, LocalTime heureFin) {
         this.id = id;
         this.technicienId = technicienId;
         this.jourSemaine = jourSemaine;
@@ -30,81 +31,25 @@ public class Disponibilite {
         this.heureFin = heureFin;
     }
 
-    public int getId() {
-        return id;
-    }
+    public int getId() { return id; }
+    public void setId(int id) { this.id = id; }
 
-    public void setId(int id) {
-        this.id = id;
-    }
+    public int getTechnicienId() { return technicienId; }
+    public void setTechnicienId(int technicienId) { this.technicienId = technicienId; }
 
-    public int getTechnicienId() {
-        return technicienId;
-    }
+    public JourSemaine getJourSemaine() { return jourSemaine; }
+    public void setJourSemaine(JourSemaine jourSemaine) { this.jourSemaine = jourSemaine; }
 
-    public void setTechnicienId(int technicienId) {
-        this.technicienId = technicienId;
-    }
+    public LocalTime getHeureDebut() { return heureDebut; }
+    public void setHeureDebut(LocalTime heureDebut) { this.heureDebut = heureDebut; }
 
-    public JourSemaine getJourSemaine() {
-        return jourSemaine;
-    }
+    public LocalTime getHeureFin() { return heureFin; }
+    public void setHeureFin(LocalTime heureFin) { this.heureFin = heureFin; }
 
-    public void setJourSemaine(JourSemaine jourSemaine) {
-        this.jourSemaine = jourSemaine;
-    }
-
-    public LocalTime getHeureDebut() {
-        return heureDebut;
-    }
-
-    public void setHeureDebut(LocalTime heureDebut) {
-        this.heureDebut = heureDebut;
-    }
-
-    public LocalTime getHeureFin() {
-        return heureFin;
-    }
-
-    public void setHeureFin(LocalTime heureFin) {
-        this.heureFin = heureFin;
-    }
-
-    /** Vrai si les champs sont renseignes et heureFin > heureDebut. */
-    public boolean estValide() {
-        return jourSemaine != null && heureDebut != null && heureFin != null && heureFin.isAfter(heureDebut);
-    }
-
-    /** Vrai si ce creneau chevauche un autre creneau le meme jour. */
     public boolean chevauche(Disponibilite autre) {
-        if (autre == null || !this.estValide() || !autre.estValide()) {
-            return false;
-        }
-        if (this.jourSemaine != autre.jourSemaine) {
+        if (autre == null || this.jourSemaine != autre.jourSemaine) {
             return false;
         }
         return this.heureDebut.isBefore(autre.heureFin) && autre.heureDebut.isBefore(this.heureFin);
-    }
-
-    @Override
-    public boolean equals(Object o) {
-        if (this == o) {
-            return true;
-        }
-        if (!(o instanceof Disponibilite autre)) {
-            return false;
-        }
-        return id != 0 && id == autre.id;
-    }
-
-    @Override
-    public int hashCode() {
-        return Objects.hash(id);
-    }
-
-    @Override
-    public String toString() {
-        return (jourSemaine != null ? jourSemaine.getLibelle() : "")
-                + " : " + heureDebut + " - " + heureFin;
     }
 }

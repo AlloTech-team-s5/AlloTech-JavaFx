@@ -1,208 +1,199 @@
 package com.allotech.service;
 
+import com.allotech.dao.BaseDAO;
 import com.allotech.dao.DisponibiliteDAO;
 import com.allotech.dao.PhotoTravailDAO;
 import com.allotech.dao.TechnicienDAO;
 import com.allotech.model.Disponibilite;
-import com.allotech.model.InvitationDemande;
 import com.allotech.model.PhotoTravail;
 import com.allotech.model.StatutDemande;
-import com.allotech.model.TechnicienProfilInfo;
+import com.allotech.model.Technicien;
 import com.allotech.model.TypeNotification;
+import com.allotech.util.FileStorageUtil;
 import com.allotech.util.Validator;
 
-import java.time.LocalDateTime;
 import java.util.List;
 
 /**
- * Logique metier de l'espace technicien (RF20-RF25, RG9, RG10, RG15).
+ * Logique metier de l'espace Technicien (RF20-RF26, RG9, RG10, RG15).
  */
 public class TechnicienService {
 
     private final TechnicienDAO technicienDAO;
     private final DisponibiliteDAO disponibiliteDAO;
-    private final PhotoTravailDAO photoTravailDAO;
+    private final PhotoTravailDAO photoDAO;
     private final NotificationService notificationService;
+    private final InvitationDecisionDAO decisionDAO = new InvitationDecisionDAO();
 
     public TechnicienService() {
         this(new TechnicienDAO(), new DisponibiliteDAO(), new PhotoTravailDAO(), new NotificationService());
     }
 
     public TechnicienService(TechnicienDAO technicienDAO, DisponibiliteDAO disponibiliteDAO,
-                             PhotoTravailDAO photoTravailDAO, NotificationService notificationService) {
+                             PhotoTravailDAO photoDAO, NotificationService notificationService) {
         this.technicienDAO = technicienDAO;
         this.disponibiliteDAO = disponibiliteDAO;
-        this.photoTravailDAO = photoTravailDAO;
+        this.photoDAO = photoDAO;
         this.notificationService = notificationService;
     }
 
-    public TechnicienProfilInfo chargerProfil(int technicienId) {
-        return technicienDAO.findProfilById(technicienId)
+    public Technicien chargerProfil(int technicienId) {
+        return technicienDAO.findById(technicienId)
                 .orElseThrow(() -> new IllegalArgumentException("Profil technicien introuvable."));
     }
 
-    public void mettreAJourProfil(int technicienId, String nomComplet, String ville,
-                                    String experience, String cv, String photo, String lienLocalisation) {
+    public Technicien enregistrerProfilEtHoraires(int technicienId, String nomComplet, String ville,
+                                                  String experience, String cv, String lienLocalisation,
+                                                  String photo, List<Disponibilite> horaires) {
         if (!Validator.estNonVide(nomComplet) || !Validator.longueurEntre(nomComplet, 2, 100)) {
-            throw new IllegalArgumentException("Le nom complet doit contenir entre 2 et 100 caractères.");
+            throw new IllegalArgumentException("Le nom complet est obligatoire (2 à 100 caractères).");
         }
         if (!Validator.estNonVide(ville)) {
             throw new IllegalArgumentException("La ville est obligatoire.");
         }
-        String lienNettoye = null;
-        if (Validator.estNonVide(lienLocalisation)) {
-            if (!Validator.estLienGoogleMaps(lienLocalisation)) {
-                throw new IllegalArgumentException(
-                        "Le lien Google Maps est invalide (ex : https://www.google.com/maps/place/... ou https://maps.app.goo.gl/...).");
-            }
-            lienNettoye = lienLocalisation.trim();
+        if (Validator.estNonVide(lienLocalisation) && !Validator.estLienGoogleMaps(lienLocalisation)) {
+            throw new IllegalArgumentException(
+                    "Le lien de localisation doit être une URL Google Maps valide en HTTPS (ex : https://www.google.com/maps/place/Agadir).");
         }
-        String expNettoyee = Validator.estNonVide(experience) ? experience.trim() : null;
-        String cvNettoye = Validator.estNonVide(cv) ? cv.trim() : null;
-        String photoNettoyee = Validator.estNonVide(photo) ? photo.trim() : null;
 
-        boolean maj = technicienDAO.updateProfilPro(
-                technicienId, nomComplet.trim(), ville.trim(), expNettoyee, cvNettoye, photoNettoyee, lienNettoye);
-        if (!maj) {
-            throw new IllegalArgumentException("Impossible de mettre à jour ce profil technicien.");
-        }
-    }
-
-    public List<Disponibilite> listerDisponibilites(int technicienId) {
-        return disponibiliteDAO.findByTechnicienId(technicienId);
-    }
-
-    public Disponibilite ajouterDisponibilite(Disponibilite nouveau) {
-        if (nouveau == null || !nouveau.estValide()) {
-            throw new IllegalArgumentException("Le créneau est invalide : l'heure de fin doit être après l'heure de début.");
-        }
-        List<Disponibilite> existants = disponibiliteDAO.findByTechnicienAndJour(
-                nouveau.getTechnicienId(), nouveau.getJourSemaine());
-        for (Disponibilite existant : existants) {
-            if (existant.chevauche(nouveau)) {
-                throw new IllegalArgumentException(
-                        "Ce créneau chevauche un horaire déjà enregistré pour " + nouveau.getJourSemaine().getLibelle() + ".");
-            }
-        }
-        return disponibiliteDAO.insert(nouveau);
-    }
-
-    public void enregistrerTableauHoraires(int technicienId, List<Disponibilite> creneaux) {
-        if (technicienId <= 0) {
-            throw new IllegalArgumentException("Technicien invalide.");
-        }
-        if (creneaux != null) {
-            for (int i = 0; i < creneaux.size(); i++) {
-                Disponibilite d = creneaux.get(i);
-                if (!d.estValide()) {
+        if (horaires != null) {
+            for (int i = 0; i < horaires.size(); i++) {
+                Disponibilite a = horaires.get(i);
+                if (a.getHeureDebut() == null || a.getHeureFin() == null || !a.getHeureFin().isAfter(a.getHeureDebut())) {
                     throw new IllegalArgumentException(
-                            "Horaire invalide pour " + (d.getJourSemaine() != null ? d.getJourSemaine().getLibelle() : "ce jour")
-                                    + " : l'heure de fin doit être strictement après l'heure de début.");
+                            "Horaire invalide pour " + a.getJourSemaine().getLibelle() + " : l'heure de fin doit dépasser l'heure de début.");
                 }
-                for (int j = i + 1; j < creneaux.size(); j++) {
-                    if (d.chevauche(creneaux.get(j))) {
+                for (int j = i + 1; j < horaires.size(); j++) {
+                    if (a.chevauche(horaires.get(j))) {
                         throw new IllegalArgumentException(
-                                "Deux créneaux se chevauchent pour " + d.getJourSemaine().getLibelle() + ".");
+                                "Chevauchement d'horaires détecté pour " + a.getJourSemaine().getLibelle() + ".");
                     }
                 }
             }
         }
-        disponibiliteDAO.remplacerPourTechnicien(technicienId, creneaux == null ? List.of() : creneaux);
+
+        technicienDAO.updateProfilProfessionnel(
+                technicienId, nomComplet.trim(), ville.trim(),
+                experience == null ? "" : experience.trim(),
+                cv,
+                Validator.estNonVide(lienLocalisation) ? lienLocalisation.trim() : null,
+                photo);
+
+        if (horaires != null) {
+            disponibiliteDAO.remplacerHorairesTechnicien(technicienId, horaires);
+        }
+        return chargerProfil(technicienId);
     }
 
-    public boolean supprimerDisponibilite(int id) {
-        return disponibiliteDAO.delete(id);
+    public List<Disponibilite> listerDisponibilites(int technicienId) {
+        return disponibiliteDAO.findByTechnicien(technicienId);
     }
 
-    public List<PhotoTravail> listerPhotosTravaux(int technicienId) {
-        return photoTravailDAO.findByTechnicienId(technicienId);
+    public List<PhotoTravail> listerPhotos(int technicienId) {
+        return photoDAO.findByTechnicien(technicienId);
     }
 
     public PhotoTravail ajouterPhotoTravail(int technicienId, String chemin, String description) {
-        if (technicienId <= 0) {
-            throw new IllegalArgumentException("Technicien invalide.");
-        }
         if (!Validator.estNonVide(chemin)) {
-            throw new IllegalArgumentException("Le fichier photo est obligatoire.");
+            throw new IllegalArgumentException("Veuillez choisir une image valide.");
         }
-        String desc = Validator.estNonVide(description) ? description.trim() : null;
-        return photoTravailDAO.insert(new PhotoTravail(technicienId, chemin.trim(), desc));
+        String desc = Validator.estNonVide(description) ? description.trim() : "Réalisation";
+        return photoDAO.insert(new PhotoTravail(technicienId, chemin, desc));
     }
 
-    public boolean supprimerPhotoTravail(int photoId, int technicienId) {
-        PhotoTravail photo = photoTravailDAO.findById(photoId)
-                .orElseThrow(() -> new IllegalArgumentException("Photo introuvable."));
-        if (photo.getTechnicienId() != technicienId) {
-            throw new IllegalArgumentException("Vous ne pouvez supprimer que vos propres photos.");
-        }
-        return photoTravailDAO.delete(photoId);
+    public void supprimerPhotoTravail(int photoId) {
+        photoDAO.findById(photoId).ifPresent(p -> {
+            photoDAO.delete(photoId);
+            FileStorageUtil.supprimerFichier(p.getChemin());
+        });
     }
 
-    public int expirerInvitationsEnRetard() {
-        LocalDateTime maintenant = LocalDateTime.now();
-        List<InvitationDemande> aExpirer = technicienDAO.listerAExpirerAvant(maintenant);
-        int nb = technicienDAO.expirerDemandesAvant(maintenant);
-        if (nb > 0 && aExpirer != null) {
-            for (InvitationDemande inv : aExpirer) {
-                notifierSafe(inv.getClientId(), TypeNotification.DEMANDE_EXPIREE,
-                        "Votre demande « " + inv.getTitreProbleme() + " » a expiré.", inv.getDemandeId());
-                notifierSafe(inv.getTechnicienId(), TypeNotification.DEMANDE_EXPIREE,
-                        "L'invitation « " + inv.getTitreProbleme() + " » a expiré.", inv.getDemandeId());
-            }
-        }
-        return nb;
-    }
+    // ------------------------------------------------------------------ INVITATIONS (RF23-RF25, RG9, RG10)
 
-    public List<InvitationDemande> listerInvitations(int technicienId) {
-        try {
-            expirerInvitationsEnRetard();
-        } catch (RuntimeException ignored) {
-        }
-        return technicienDAO.listerInvitations(technicienId);
-    }
-
-    public void accepterInvitation(int demandeId, int technicienId) {
-        InvitationDemande inv = technicienDAO.trouverInvitationParId(demandeId)
-                .orElseThrow(() -> new IllegalArgumentException("Invitation introuvable."));
-        if (inv.getTechnicienId() != technicienId) {
+    /**
+     * Accepte une demande EN_ATTENTE, ouvre la conversation client/technicien (RG10) et notifie le client.
+     */
+    public int accepterDemande(int demandeId, int technicienId) {
+        DemandeInfo info = decisionDAO.trouverDemande(demandeId)
+                .orElseThrow(() -> new IllegalArgumentException("Demande introuvable."));
+        if (info.technicienId != technicienId) {
             throw new IllegalArgumentException("Cette invitation ne vous est pas destinée.");
         }
-        if (inv.getStatut() != StatutDemande.EN_ATTENTE) {
-            throw new IllegalStateException("Seule une invitation en attente peut être acceptée.");
+        if (info.statut != StatutDemande.EN_ATTENTE) {
+            throw new IllegalArgumentException("Cette demande n'est plus en attente.");
         }
-        if (!technicienDAO.accepterInvitation(demandeId, technicienId)) {
-            throw new IllegalStateException("Cette invitation n'est plus en attente.");
-        }
-        notifierSafe(inv.getClientId(), TypeNotification.DEMANDE_ACCEPTEE,
-                "Votre demande « " + inv.getTitreProbleme() + " » a été acceptée. Vous pouvez maintenant discuter.", demandeId);
+        int convId = decisionDAO.accepterEtCreerConversation(demandeId);
+        notificationService.envoyer(
+                info.clientId,
+                TypeNotification.DEMANDE_ACCEPTEE,
+                "Votre demande « " + info.titre + " » a été acceptée ! La messagerie est ouverte.",
+                demandeId);
+        return convId;
     }
 
-    public void refuserInvitation(int demandeId, int technicienId, String motif) {
+    /**
+     * Refuse une demande EN_ATTENTE avec un motif obligatoire (RG9) et notifie le client.
+     */
+    public void refuserDemande(int demandeId, int technicienId, String motif) {
         if (!Validator.estNonVide(motif)) {
-            throw new IllegalArgumentException("Le motif du refus est obligatoire.");
+            throw new IllegalArgumentException("Un motif de refus est obligatoire (RG9).");
         }
-        InvitationDemande inv = technicienDAO.trouverInvitationParId(demandeId)
-                .orElseThrow(() -> new IllegalArgumentException("Invitation introuvable."));
-        if (inv.getTechnicienId() != technicienId) {
+        DemandeInfo info = decisionDAO.trouverDemande(demandeId)
+                .orElseThrow(() -> new IllegalArgumentException("Demande introuvable."));
+        if (info.technicienId != technicienId) {
             throw new IllegalArgumentException("Cette invitation ne vous est pas destinée.");
         }
-        if (inv.getStatut() != StatutDemande.EN_ATTENTE) {
-            throw new IllegalStateException("Seule une invitation en attente peut être refusée.");
+        if (info.statut != StatutDemande.EN_ATTENTE) {
+            throw new IllegalArgumentException("Cette demande n'est plus en attente.");
         }
-        String motifPropre = motif.trim();
-        if (!technicienDAO.refuserInvitation(demandeId, technicienId, motifPropre)) {
-            throw new IllegalStateException("Cette invitation n'est plus en attente.");
-        }
-        notifierSafe(inv.getClientId(), TypeNotification.DEMANDE_REFUSEE,
-                "Votre demande « " + inv.getTitreProbleme() + " » a été refusée. Motif : " + motifPropre, demandeId);
+        decisionDAO.refuser(demandeId, motif.trim());
+        notificationService.envoyer(
+                info.clientId,
+                TypeNotification.DEMANDE_REFUSEE,
+                "Votre demande « " + info.titre + " » a été refusée : " + motif.trim(),
+                demandeId);
     }
 
-    private void notifierSafe(int userId, TypeNotification type, String message, Integer refId) {
-        if (notificationService != null && userId > 0) {
-            try {
-                notificationService.creer(userId, type, message, refId);
-            } catch (RuntimeException ignored) {
-            }
+    /** DAO interne transactionnel pour eviter le couplage direct avec P5/P3. */
+    private static class InvitationDecisionDAO extends BaseDAO {
+        InvitationDecisionDAO() {
+            super("les invitations");
+        }
+
+        java.util.Optional<DemandeInfo> trouverDemande(int demandeId) {
+            return queryOne(
+                    "SELECT d.id, d.technicien_id, d.statut, p.client_id, p.titre "
+                            + "FROM demande d JOIN probleme p ON d.probleme_id = p.id WHERE d.id = ?",
+                    rs -> new DemandeInfo(
+                            rs.getInt("id"),
+                            rs.getInt("technicien_id"),
+                            rs.getInt("client_id"),
+                            getEnum(rs, "statut", StatutDemande.class),
+                            rs.getString("titre")
+                    ), demandeId);
+        }
+
+        int accepterEtCreerConversation(int demandeId) {
+            return inTransaction(cnx -> {
+                executeUpdate(cnx,
+                        "UPDATE demande SET statut = 'ACCEPTEE', date_reponse = NOW(), motif_refus = NULL WHERE id = ?",
+                        demandeId);
+                Integer existante = queryOne(cnx,
+                        "SELECT id FROM conversation WHERE demande_id = ?",
+                        rs -> rs.getInt("id"), demandeId).orElse(null);
+                if (existante != null) {
+                    return existante;
+                }
+                return executeInsert(cnx, "INSERT INTO conversation (demande_id) VALUES (?)", demandeId);
+            });
+        }
+
+        void refuser(int demandeId, String motif) {
+            executeUpdate(
+                    "UPDATE demande SET statut = 'REFUSEE', motif_refus = ?, date_reponse = NOW() WHERE id = ?",
+                    motif, demandeId);
         }
     }
+
+    private record DemandeInfo(int id, int technicienId, int clientId, StatutDemande statut, String titre) {}
 }

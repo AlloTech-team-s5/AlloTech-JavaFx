@@ -4,101 +4,93 @@
 <?import javafx.scene.control.Button?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.ScrollPane?>
-<?import javafx.scene.control.TextArea?>
 <?import javafx.scene.control.TextField?>
-<?import javafx.scene.image.ImageView?>
 <?import javafx.scene.layout.FlowPane?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.Region?>
 <?import javafx.scene.layout.StackPane?>
 <?import javafx.scene.layout.VBox?>
 
-<ScrollPane fitToWidth="true" style="-fx-background-color: #F4F4F6;"
+<ScrollPane fitToWidth="true" hbarPolicy="NEVER" styleClass="scroll-transparent"
             xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1"
             fx:controller="com.allotech.controller.ProfilProTechnicienController">
-    <VBox spacing="16.0" style="-fx-background-color: #F4F4F6;">
-        <padding>
-            <Insets bottom="22.0" left="22.0" right="22.0" top="18.0" />
-        </padding>
-
-        <!-- En-tete -->
-        <VBox spacing="4.0">
-            <Label styleClass="titre-page" style="-fx-font-size: 20px; -fx-font-weight: bold; -fx-text-fill: #351C4D;" text="Mon profil professionnel" />
-            <Label styleClass="texte-secondaire" style="-fx-text-fill: #6B6472;" text="Modifiez vos informations, vos disponibilités, votre localisation et vos réalisations." />
+    <VBox spacing="16.0">
+        <VBox spacing="3.0">
+            <Label styleClass="titre-page" text="Mon profil professionnel" />
+            <Label styleClass="texte-secondaire" text="Modifiez vos informations, vos disponibilités et vos réalisations." />
         </VBox>
 
-        <!-- Carte infos personnelles et localisation -->
-        <HBox spacing="18.0" styleClass="carte" style="-fx-background-color: #FFFFFF; -fx-background-radius: 14; -fx-padding: 18;">
-            <VBox alignment="CENTER" prefWidth="210.0" spacing="10.0" style="-fx-background-color: #351C4D; -fx-background-radius: 12; -fx-padding: 16;">
-                <StackPane prefHeight="76.0" prefWidth="76.0" style="-fx-background-color: #F6D5F7; -fx-background-radius: 38;">
-                    <Label fx:id="lblInitiales" style="-fx-font-size: 22px; -fx-font-weight: bold; -fx-text-fill: #351C4D;" text="T" />
-                    <ImageView fx:id="imgPhotoProfil" fitHeight="72.0" fitWidth="72.0" preserveRatio="true" />
-                </StackPane>
-                <Label fx:id="lblNomEntete" style="-fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: #FFFFFF;" wrapText="true" />
-                <Label fx:id="lblMetierScore" style="-fx-font-size: 12px; -fx-text-fill: #F6D5F7;" wrapText="true" />
-                <Button onAction="#choisirPhotoProfil" styleClass="bouton-secondaire" style="-fx-background-color: #F6D5F7; -fx-text-fill: #351C4D; -fx-font-weight: bold; -fx-background-radius: 8; -fx-padding: 6 12;" text="Changer la photo" />
-            </VBox>
+        <VBox spacing="20.0" styleClass="carte">
+            <padding>
+                <Insets bottom="26.0" left="26.0" right="26.0" top="24.0" />
+            </padding>
 
-            <VBox spacing="10.0" HBox.hgrow="ALWAYS">
-                <Label style="-fx-font-weight: bold; -fx-font-size: 15px; -fx-text-fill: #351C4D;" text="Infos personnelles &amp; professionnelles" />
-                <HBox spacing="12.0">
-                    <VBox spacing="4.0" HBox.hgrow="ALWAYS">
-                        <Label text="Nom complet *" />
-                        <TextField fx:id="txtNomComplet" styleClass="champ-saisie" />
+            <!-- Banniere violette + Infos personnelles (Figma 04) -->
+            <HBox spacing="24.0">
+                <VBox prefWidth="260.0" spacing="10.0">
+                    <VBox spacing="8.0" styleClass="carte-violette" style="-fx-padding: 18px;">
+                        <Label style="-fx-text-fill: #F6D5F7; -fx-font-size: 10px; -fx-font-weight: bold;"
+                               text="VOTRE EXPERTISE, NOTRE CONFIANCE." />
+                        <HBox alignment="CENTER_LEFT" spacing="12.0">
+                            <StackPane fx:id="avatarContainer" prefHeight="76.0" prefWidth="76.0" />
+                            <VBox spacing="3.0">
+                                <Label fx:id="lblNomCarte" style="-fx-text-fill: #FFFFFF; -fx-font-size: 16px; -fx-font-weight: bold;" wrapText="true" />
+                                <Label fx:id="lblCategorieScore" style="-fx-text-fill: #F6D5F7; -fx-font-size: 12px; -fx-font-weight: bold;" />
+                            </VBox>
+                        </HBox>
                     </VBox>
-                    <VBox spacing="4.0" HBox.hgrow="ALWAYS">
-                        <Label text="Ville *" />
-                        <TextField fx:id="txtVille" styleClass="champ-saisie" />
-                    </VBox>
-                </HBox>
-
-                <VBox spacing="4.0">
-                    <Label text="Expérience professionnelle" />
-                    <TextArea fx:id="txtExperience" prefRowCount="3" promptText="Ex : 8 ans d'expérience en plomberie..." styleClass="champ-saisie" wrapText="true" />
                 </VBox>
 
-                <HBox alignment="CENTER_LEFT" spacing="10.0">
-                    <Button onAction="#choisirCv" styleClass="bouton-secondaire" text="Joindre / remplacer CV" />
-                    <Button onAction="#consulterCv" styleClass="bouton-contour" text="Consulter CV" />
-                    <Label fx:id="lblCv" styleClass="texte-secondaire" text="Aucun CV" />
-                </HBox>
+                <VBox spacing="10.0" HBox.hgrow="ALWAYS">
+                    <Label styleClass="titre-carte" text="Infos personnelles" />
+                    <HBox spacing="12.0">
+                        <VBox spacing="4.0" HBox.hgrow="ALWAYS">
+                            <Label styleClass="texte-secondaire" text="Nom complet" />
+                            <TextField fx:id="txtNomComplet" styleClass="champ-pilule" />
+                        </VBox>
+                        <VBox spacing="4.0" HBox.hgrow="ALWAYS">
+                            <Label styleClass="texte-secondaire" text="Ville" />
+                            <TextField fx:id="txtVille" styleClass="champ-pilule" />
+                        </VBox>
+                    </HBox>
 
-                <HBox alignment="CENTER_LEFT" spacing="10.0">
-                    <VBox spacing="4.0" HBox.hgrow="ALWAYS">
-                        <Label text="Lien de localisation Google Maps (HTTPS)" />
-                        <TextField fx:id="txtLienMaps" promptText="https://www.google.com/maps/place/..." styleClass="champ-saisie" />
-                    </VBox>
-                    <VBox alignment="BOTTOM_RIGHT">
-                        <Label text=" " />
-                        <Button onAction="#testerLienMaps" styleClass="bouton-secondaire" text="Ouvrir Maps" />
-                    </VBox>
-                </HBox>
-            </VBox>
-        </HBox>
+                    <HBox alignment="BOTTOM_LEFT" spacing="12.0">
+                        <VBox spacing="4.0" HBox.hgrow="ALWAYS">
+                            <Label styleClass="texte-secondaire" text="Expérience" />
+                            <TextField fx:id="txtExperience" styleClass="champ-pilule" />
+                        </VBox>
+                        <Button fx:id="btnCv" onAction="#gererCv" styleClass="bouton-secondaire" text="CV joint · Consulter" />
+                        <Button onAction="#testerLienMaps" styleClass="bouton-secondaire" text="Lien de localisation Google Maps" />
+                    </HBox>
 
-        <!-- Tableau des horaires de disponibilite -->
-        <VBox spacing="10.0" styleClass="carte" style="-fx-background-color: #FFFFFF; -fx-background-radius: 14; -fx-padding: 18;">
-            <Label style="-fx-font-weight: bold; -fx-font-size: 15px; -fx-text-fill: #351C4D;" text="Tableau des horaires de disponibilité" />
-            <Label styleClass="texte-secondaire" text="Cochez les jours disponibles et saisissez les heures de début et de fin (format HH:mm)." />
-            <ScrollPane fitToHeight="true" prefHeight="155.0" style="-fx-background-color: transparent;">
-                <HBox fx:id="grilleHoraires" spacing="10.0" />
-            </ScrollPane>
-        </VBox>
-
-        <!-- Galerie photos des travaux -->
-        <VBox spacing="10.0" styleClass="carte" style="-fx-background-color: #FFFFFF; -fx-background-radius: 14; -fx-padding: 18;">
-            <HBox alignment="CENTER_LEFT">
-                <Label style="-fx-font-weight: bold; -fx-font-size: 15px; -fx-text-fill: #351C4D;" text="Galerie de photos des travaux" />
-                <Region HBox.hgrow="ALWAYS" />
-                <Button onAction="#ajouterPhotoTravail" styleClass="bouton-secondaire" text="+ Ajouter une photo" />
+                    <TextField fx:id="txtLienMaps" promptText="https://www.google.com/maps/place/Casablanca" styleClass="champ-pilule" />
+                </VBox>
             </HBox>
-            <FlowPane fx:id="galeriePhotos" hgap="12.0" vgap="12.0" />
-        </VBox>
 
-        <!-- Actions bas -->
-        <HBox spacing="14.0">
-            <Button maxWidth="Infinity" onAction="#enregistrerTout" styleClass="bouton-principal" HBox.hgrow="ALWAYS" text="Enregistrer mon profil et mes horaires" />
-            <Button onAction="#ouvrirApercuPublic" styleClass="bouton-secondaire" text="Aperçu de mon profil public" />
-        </HBox>
+            <!-- Tableau des horaires de disponibilite -->
+            <VBox spacing="8.0">
+                <Label styleClass="titre-carte" text="Tableau des horaires de disponibilité" />
+                <Label styleClass="texte-secondaire" text="Saisissez les heures de début et de fin pour chaque jour (ex : 08:00 et 18:30). « — » = indisponible." />
+                <HBox fx:id="horairesContainer" spacing="10.0" />
+            </VBox>
+
+            <!-- Galerie de photos de travaux -->
+            <VBox spacing="10.0">
+                <HBox alignment="CENTER_LEFT">
+                    <Label styleClass="titre-carte" text="Galerie de photos de travaux" HBox.hgrow="ALWAYS" maxWidth="Infinity" />
+                    <Button onAction="#ajouterPhoto" styleClass="bouton-secondaire" text="+ Ajouter" />
+                </HBox>
+                <FlowPane fx:id="galerieContainer" hgap="14.0" vgap="14.0" />
+            </VBox>
+
+            <!-- Boutons bas -->
+            <HBox spacing="18.0">
+                <Button maxWidth="Infinity" onAction="#enregistrerTout" styleClass="bouton-principal"
+                        text="Enregistrer mon profil et mes horaires" HBox.hgrow="ALWAYS" />
+                <Region prefWidth="12.0" />
+                <Button maxWidth="300.0" onAction="#apercuProfilPublic" styleClass="bouton-secondaire"
+                        text="Aperçu de mon profil public" HBox.hgrow="ALWAYS" />
+            </HBox>
+        </VBox>
     </VBox>
 </ScrollPane>
