@@ -4,323 +4,151 @@ import com.allotech.dao.BaseDAO;
 import com.allotech.dao.ConversationDAO;
 import com.allotech.dao.MessageDAO;
 import com.allotech.dao.OffreDAO;
-import com.allotech.model.Conversation;
 import com.allotech.model.Message;
 import com.allotech.model.Offre;
-import com.allotech.model.StatutOffre;
+import com.allotech.model.StatutDemande;
 import com.allotech.model.TypeNotification;
+import com.allotech.util.Validator;
 
-import java.sql.Connection;
-import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Locale;
 import java.util.Optional;
 
 /**
- * Service metier de messagerie et d'offres de prix (RF16, RF26, RF39, RF42, RF43, RG10, RG17).
+ * Logique metier de la messagerie et des propositions de prix (RF16, RF26, RF42, RF43, RG10, RG17).
  */
-public class MessagerieService extends BaseDAO {
+public class MessagerieService {
 
     private final ConversationDAO conversationDAO;
     private final MessageDAO messageDAO;
     private final OffreDAO offreDAO;
     private final NotificationService notificationService;
+    private final ConvContextDAO contextDAO = new ConvContextDAO();
 
     public MessagerieService() {
         this(new ConversationDAO(), new MessageDAO(), new OffreDAO(), new NotificationService());
     }
 
-    public MessagerieService(ConversationDAO conversationDAO, MessageDAO messageDAO, OffreDAO offreDAO) {
-        this(conversationDAO, messageDAO, offreDAO, null);
-    }
-
     public MessagerieService(ConversationDAO conversationDAO, MessageDAO messageDAO,
                              OffreDAO offreDAO, NotificationService notificationService) {
-        super("la messagerie");
         this.conversationDAO = conversationDAO;
         this.messageDAO = messageDAO;
         this.offreDAO = offreDAO;
         this.notificationService = notificationService;
     }
 
-    public Conversation ouvrirConversationSurAcceptation(int demandeId) {
-        if (demandeId <= 0) {
-            throw new IllegalArgumentException("Identifiant de demande invalide.");
-        }
-        return inTransaction(cnx -> {
-            Optional<Conversation> existante = queryOne(
-                    cnx,
-                    "SELECT id, demande_id, date_creation FROM conversation WHERE demande_id = ?",
-                    rs -> new Conversation(
-                            rs.getInt("id"),
-                            rs.getInt("demande_id"),
-                            getDateTime(rs, "date_creation")
-                    ),
-                    demandeId
-            );
-            if (existante.isPresent()) {
-                return existante.get();
-            }
-
-            String statutDemande = queryOne(
-                    cnx,
-                    "SELECT statut FROM demande WHERE id = ?",
-                    rs -> rs.getString("statut"),
-                    demandeId
-            ).orElseThrow(() -> new IllegalArgumentException("Demande introuvable."));
-
-            if (!"ACCEPTEE".equals(statutDemande)) {
-                throw new IllegalStateException("La conversation ne peut être ouverte que pour une demande acceptée.");
-            }
-
-            LocalDateTime dateCreation = LocalDateTime.now();
-            int id = executeInsert(
-                    cnx,
-                    "INSERT INTO conversation (demande_id, date_creation) VALUES (?, ?)",
-                    demandeId,
-                    dateCreation
-            );
-            return new Conversation(id, demandeId, dateCreation);
-        });
-    }
-
-    public Optional<Conversation> trouverConversationParDemande(int demandeId) {
-        return conversationDAO.findByDemandeId(demandeId);
-    }
-
-    public List<Conversation> listerConversationsUtilisateur(int utilisateurId) {
-        return conversationDAO.findByUtilisateurId(utilisateurId);
+    public List<Message> listerMessages(int conversationId, int lecteurId) {
+        messageDAO.marquerLus(conversationId, lecteurId);
+        return messageDAO.findByConversation(conversationId);
     }
 
     public Message envoyerMessage(int conversationId, int expediteurId, String contenu) {
-        if (conversationId <= 0 || expediteurId <= 0) {
-            throw new IllegalArgumentException("Conversation ou expéditeur invalide.");
+        if (!Validator.estNonVide(contenu)) {
+            throw new IllegalArgumentException("Le message ne peut pas être vide.");
         }
-        if (contenu == null || contenu.isBlank()) {
-            throw new IllegalArgumentException("Le contenu du message ne peut pas être vide.");
-        }
-        if (!exists("SELECT COUNT(*) FROM conversation WHERE id = ?", conversationId)) {
-            throw new IllegalArgumentException("Conversation introuvable.");
-        }
-
-        Message message = new Message(
-                conversationId,
-                expediteurId,
-                contenu.trim(),
-                LocalDateTime.now(),
-                false
-        );
-        return messageDAO.insert(message);
+        return messageDAO.insert(new Message(conversationId, expediteurId, contenu.trim()));
     }
 
-    public List<Message> listerMessages(int conversationId) {
-        return messageDAO.findByConversationId(conversationId);
-    }
-
-    public int marquerMessagesLus(int conversationId, int lecteurId) {
-        return messageDAO.marquerCommeLus(conversationId, lecteurId);
+    public Optional<Offre> trouverDerniereOffre(int conversationId) {
+        return offreDAO.findDerniereByConversation(conversationId);
     }
 
     /**
-     * Propose une offre de prix dans une conversation (RG17 : strictement positif,
-     * annule une precedente offre PROPOSEE, mais interdit si un prix est deja accepte/verrouille).
+     * Propose une offre de prix en DH (RG17 : strictement positif, annule toute offre PROPOSEE precedente,
+     * bloque si un prix est deja verrouille).
      */
-    public Offre proposerOffre(int conversationId, double montant) {
-        if (conversationId <= 0) {
-            throw new IllegalArgumentException("Conversation invalide.");
+    public Offre proposerPrix(int conversationId, int clientId, double montant) {
+        if (!Validator.estPositif(montant)) {
+            throw new IllegalArgumentException("Le montant proposé doit être strictement positif (en DH).");
         }
-        if (montant <= 0) {
-            throw new IllegalArgumentException("Le montant de l'offre doit être strictement positif (en DH).");
+        ConvInfo info = contextDAO.findInfoByConversation(conversationId)
+                .orElseThrow(() -> new IllegalArgumentException("Conversation introuvable."));
+        if (info.clientId != clientId) {
+            throw new IllegalArgumentException("Seul le client de cette demande peut proposer un prix.");
+        }
+        if (info.statutDemande != StatutDemande.ACCEPTEE) {
+            throw new IllegalArgumentException("La demande doit être acceptée pour proposer un prix.");
+        }
+        if (info.prixConvenu != null) {
+            throw new IllegalArgumentException("Un prix a déjà été convenu et verrouillé pour cette demande.");
         }
 
-        OffreResult res = inTransaction(cnx -> {
-            Participants p = trouverParticipants(cnx, conversationId);
-            if (p == null) {
-                throw new IllegalArgumentException("Conversation introuvable.");
-            }
-            if (estPrixVerrouilleTxn(cnx, conversationId)) {
-                throw new IllegalStateException(
-                        "Le prix est déjà convenu et verrouillé : aucune nouvelle proposition n'est autorisée.");
-            }
-
-            LocalDateTime maintenant = LocalDateTime.now();
-            executeUpdate(
-                    cnx,
-                    "UPDATE offre SET statut = ?, date_reponse = ? WHERE conversation_id = ? AND statut = ?",
-                    StatutOffre.ANNULEE,
-                    maintenant,
-                    conversationId,
-                    StatutOffre.PROPOSEE
-            );
-
-            int id = executeInsert(
-                    cnx,
-                    "INSERT INTO offre (conversation_id, montant, statut, date_proposition, date_reponse) VALUES (?, ?, ?, ?, ?)",
-                    conversationId,
-                    montant,
-                    StatutOffre.PROPOSEE,
-                    maintenant,
-                    null
-            );
-            return new OffreResult(
-                    new Offre(id, conversationId, montant, StatutOffre.PROPOSEE, maintenant, null),
-                    p
-            );
-        });
-
-        notifierSafe(res.participants().technicienId(), TypeNotification.NOUVELLE_OFFRE,
-                String.format(Locale.US, "Nouvelle offre de prix proposée : %.2f DH.", montant),
-                res.offre().getId());
-        return res.offre();
+        Offre offre = offreDAO.proposerNouvelleOffre(conversationId, montant);
+        notificationService.envoyer(
+                info.technicienId,
+                TypeNotification.NOUVELLE_OFFRE,
+                String.format("Nouvelle offre de prix reçue : %.0f DH.", montant),
+                offre.getId());
+        return offre;
     }
 
-    public Offre accepterOffre(int offreId) {
-        OffreResult res = inTransaction(cnx -> {
-            Offre offre = queryOne(
-                    cnx,
-                    "SELECT id, conversation_id, montant, statut, date_proposition, date_reponse FROM offre WHERE id = ?",
-                    rs -> new Offre(
-                            rs.getInt("id"),
-                            rs.getInt("conversation_id"),
-                            rs.getDouble("montant"),
-                            getEnum(rs, "statut", StatutOffre.class),
-                            getDateTime(rs, "date_proposition"),
-                            getDateTime(rs, "date_reponse")
-                    ),
-                    offreId
-            ).orElseThrow(() -> new IllegalArgumentException("Offre introuvable."));
-
-            if (offre.getStatut() != StatutOffre.PROPOSEE) {
-                throw new IllegalStateException("Seule une offre proposée peut être acceptée.");
-            }
-            if (estPrixVerrouilleTxn(cnx, offre.getConversationId())) {
-                throw new IllegalStateException("Un prix a déjà été accepté et verrouillé pour cette conversation.");
-            }
-
-            LocalDateTime dateReponse = LocalDateTime.now();
-            executeUpdate(
-                    cnx,
-                    "UPDATE offre SET statut = ?, date_reponse = ? WHERE id = ?",
-                    StatutOffre.ACCEPTEE,
-                    dateReponse,
-                    offreId
-            );
-
-            executeUpdate(
-                    cnx,
-                    """
-                    UPDATE demande d
-                    JOIN conversation c ON c.demande_id = d.id
-                    SET d.prix_convenu = ?
-                    WHERE c.id = ?
-                    """,
-                    offre.getMontant(),
-                    offre.getConversationId()
-            );
-
-            offre.setStatut(StatutOffre.ACCEPTEE);
-            offre.setDateReponse(dateReponse);
-            return new OffreResult(offre, trouverParticipants(cnx, offre.getConversationId()));
-        });
-
-        if (res.participants() != null) {
-            notifierSafe(res.participants().clientId(), TypeNotification.OFFRE_ACCEPTEE,
-                    String.format(Locale.US, "Votre offre de %.2f DH a été acceptée et verrouillée.", res.offre().getMontant()),
-                    res.offre().getId());
+    public void accepterOffre(int offreId, int technicienId) {
+        OffreInfo o = contextDAO.findOffreInfo(offreId)
+                .orElseThrow(() -> new IllegalArgumentException("Offre introuvable."));
+        if (o.technicienId != technicienId) {
+            throw new IllegalArgumentException("Cette offre ne vous concerne pas.");
         }
-        return res.offre();
+        offreDAO.accepterOffreEtVerrouillerPrix(offreId, o.demandeId, o.montant);
+        notificationService.envoyer(
+                o.clientId,
+                TypeNotification.OFFRE_ACCEPTEE,
+                String.format("Votre offre de %.0f DH a été acceptée !", o.montant),
+                offreId);
     }
 
-    public Offre refuserOffre(int offreId) {
-        OffreResult res = inTransaction(cnx -> {
-            Offre offre = queryOne(
-                    cnx,
-                    "SELECT id, conversation_id, montant, statut, date_proposition, date_reponse FROM offre WHERE id = ?",
-                    rs -> new Offre(
-                            rs.getInt("id"),
-                            rs.getInt("conversation_id"),
-                            rs.getDouble("montant"),
-                            getEnum(rs, "statut", StatutOffre.class),
-                            getDateTime(rs, "date_proposition"),
-                            getDateTime(rs, "date_reponse")
-                    ),
-                    offreId
-            ).orElseThrow(() -> new IllegalArgumentException("Offre introuvable."));
-
-            if (offre.getStatut() != StatutOffre.PROPOSEE) {
-                throw new IllegalStateException("Seule une offre proposée peut être refusée.");
-            }
-
-            LocalDateTime dateReponse = LocalDateTime.now();
-            executeUpdate(
-                    cnx,
-                    "UPDATE offre SET statut = ?, date_reponse = ? WHERE id = ?",
-                    StatutOffre.REFUSEE,
-                    dateReponse,
-                    offreId
-            );
-
-            offre.setStatut(StatutOffre.REFUSEE);
-            offre.setDateReponse(dateReponse);
-            return new OffreResult(offre, trouverParticipants(cnx, offre.getConversationId()));
-        });
-
-        if (res.participants() != null) {
-            notifierSafe(res.participants().clientId(), TypeNotification.OFFRE_REFUSEE,
-                    String.format(Locale.US, "Votre offre de %.2f DH a été refusée par le technicien.", res.offre().getMontant()),
-                    res.offre().getId());
+    public void refuserOffre(int offreId, int technicienId) {
+        OffreInfo o = contextDAO.findOffreInfo(offreId)
+                .orElseThrow(() -> new IllegalArgumentException("Offre introuvable."));
+        if (o.technicienId != technicienId) {
+            throw new IllegalArgumentException("Cette offre ne vous concerne pas.");
         }
-        return res.offre();
+        offreDAO.refuserOffre(offreId);
+        notificationService.envoyer(
+                o.clientId,
+                TypeNotification.OFFRE_REFUSEE,
+                String.format("Votre offre de %.0f DH a été refusée.", o.montant),
+                offreId);
     }
 
-    public Optional<Offre> trouverOffreActive(int conversationId) {
-        return offreDAO.findOffreActive(conversationId);
-    }
-
-    public List<Offre> listerOffresConversation(int conversationId) {
-        return offreDAO.findByConversationId(conversationId);
-    }
-
-    private boolean estPrixVerrouilleTxn(Connection cnx, int conversationId) {
-        long offresAcceptees = count(cnx,
-                "SELECT COUNT(*) FROM offre WHERE conversation_id = ? AND statut = 'ACCEPTEE'",
-                conversationId);
-        if (offresAcceptees > 0) {
-            return true;
+    private static class ConvContextDAO extends BaseDAO {
+        ConvContextDAO() {
+            super("le contexte de conversation");
         }
-        return count(cnx,
-                "SELECT COUNT(*) FROM conversation c JOIN demande d ON d.id = c.demande_id "
-                        + "WHERE c.id = ? AND d.prix_convenu IS NOT NULL",
-                conversationId) > 0;
-    }
 
-    private Participants trouverParticipants(Connection cnx, int conversationId) {
-        return queryOne(
-                cnx,
-                """
-                SELECT p.client_id, d.technicien_id
-                FROM conversation c
-                JOIN demande d ON d.id = c.demande_id
-                JOIN probleme p ON p.id = d.probleme_id
-                WHERE c.id = ?
-                """,
-                rs -> new Participants(rs.getInt("client_id"), rs.getInt("technicien_id")),
-                conversationId
-        ).orElse(null);
-    }
+        Optional<ConvInfo> findInfoByConversation(int conversationId) {
+            return queryOne(
+                    "SELECT c.id, d.id AS demande_id, d.statut, d.prix_convenu, d.technicien_id, p.client_id "
+                            + "FROM conversation c "
+                            + "JOIN demande d ON c.demande_id = d.id "
+                            + "JOIN probleme p ON d.probleme_id = p.id "
+                            + "WHERE c.id = ?",
+                    rs -> new ConvInfo(
+                            rs.getInt("demande_id"),
+                            getEnum(rs, "statut", StatutDemande.class),
+                            getDoubleOrNull(rs, "prix_convenu"),
+                            rs.getInt("technicien_id"),
+                            rs.getInt("client_id")
+                    ), conversationId);
+        }
 
-    private void notifierSafe(int userId, TypeNotification type, String message, Integer refId) {
-        if (notificationService != null && userId > 0) {
-            try {
-                notificationService.creer(userId, type, message, refId);
-            } catch (RuntimeException ignored) {
-            }
+        Optional<OffreInfo> findOffreInfo(int offreId) {
+            return queryOne(
+                    "SELECT o.id, o.montant, d.id AS demande_id, d.technicien_id, p.client_id "
+                            + "FROM offre o "
+                            + "JOIN conversation c ON o.conversation_id = c.id "
+                            + "JOIN demande d ON c.demande_id = d.id "
+                            + "JOIN probleme p ON d.probleme_id = p.id "
+                            + "WHERE o.id = ?",
+                    rs -> new OffreInfo(
+                            rs.getInt("demande_id"),
+                            rs.getInt("technicien_id"),
+                            rs.getInt("client_id"),
+                            rs.getDouble("montant")
+                    ), offreId);
         }
     }
 
-    private record Participants(int clientId, int technicienId) {
-    }
+    private record ConvInfo(int demandeId, StatutDemande statutDemande, Double prixConvenu,
+                            int technicienId, int clientId) {}
 
-    private record OffreResult(Offre offre, Participants participants) {
-    }
+    private record OffreInfo(int demandeId, int technicienId, int clientId, double montant) {}
 }

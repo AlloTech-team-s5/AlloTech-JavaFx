@@ -3,11 +3,12 @@ package com.allotech.dao;
 import com.allotech.model.Offre;
 import com.allotech.model.StatutOffre;
 
-import java.time.LocalDateTime;
-import java.util.List;
 import java.util.Optional;
 
-public class OffreDAO extends BaseDAO implements CrudDAO<Offre> {
+/**
+ * Acces MySQL a la table {@code offre} (RG17).
+ */
+public class OffreDAO extends BaseDAO {
 
     private static final RowMapper<Offre> MAPPER = rs -> new Offre(
             rs.getInt("id"),
@@ -19,76 +20,45 @@ public class OffreDAO extends BaseDAO implements CrudDAO<Offre> {
     );
 
     public OffreDAO() {
-        super("les offres");
+        super("les offres de prix");
     }
 
-    @Override
-    public List<Offre> findAll() {
-        return queryList("SELECT * FROM offre ORDER BY date_proposition DESC, id DESC", MAPPER);
-    }
-
-    @Override
-    public Optional<Offre> findById(int id) {
-        return queryOne("SELECT * FROM offre WHERE id = ?", MAPPER, id);
-    }
-
-    public List<Offre> findByConversationId(int conversationId) {
-        return queryList(
-                "SELECT * FROM offre WHERE conversation_id = ? ORDER BY date_proposition ASC, id ASC",
-                MAPPER,
-                conversationId
-        );
-    }
-
-    public Optional<Offre> findOffreActive(int conversationId) {
+    public Optional<Offre> findDerniereByConversation(int conversationId) {
         return queryOne(
-                "SELECT * FROM offre WHERE conversation_id = ? AND statut = 'PROPOSEE' ORDER BY date_proposition DESC LIMIT 1",
-                MAPPER,
-                conversationId
-        );
+                "SELECT * FROM offre WHERE conversation_id = ? ORDER BY id DESC LIMIT 1",
+                MAPPER, conversationId);
     }
 
-    public int annulerOffresProposees(int conversationId) {
+    public Optional<Offre> findActiveByConversation(int conversationId) {
+        return queryOne(
+                "SELECT * FROM offre WHERE conversation_id = ? AND statut = 'PROPOSEE' ORDER BY id DESC LIMIT 1",
+                MAPPER, conversationId);
+    }
+
+    public Offre proposerNouvelleOffre(int conversationId, double montant) {
+        int id = inTransaction(cnx -> {
+            executeUpdate(cnx,
+                    "UPDATE offre SET statut = 'ANNULEE', date_reponse = NOW() "
+                            + "WHERE conversation_id = ? AND statut = 'PROPOSEE'",
+                    conversationId);
+            return executeInsert(cnx,
+                    "INSERT INTO offre (conversation_id, montant, statut) VALUES (?, ?, 'PROPOSEE')",
+                    conversationId, montant);
+        });
+        return queryOne("SELECT * FROM offre WHERE id = ?", MAPPER, id).orElseThrow();
+    }
+
+    public void accepterOffreEtVerrouillerPrix(int offreId, int demandeId, double montant) {
+        inTransaction(cnx -> {
+            executeUpdate(cnx, "UPDATE offre SET statut = 'ACCEPTEE', date_reponse = NOW() WHERE id = ?", offreId);
+            executeUpdate(cnx, "UPDATE demande SET prix_convenu = ? WHERE id = ?", montant, demandeId);
+            return null;
+        });
+    }
+
+    public boolean refuserOffre(int offreId) {
         return executeUpdate(
-                "UPDATE offre SET statut = 'ANNULEE', date_reponse = ? WHERE conversation_id = ? AND statut = 'PROPOSEE'",
-                LocalDateTime.now(),
-                conversationId
-        );
-    }
-
-    @Override
-    public Offre insert(Offre offre) {
-        LocalDateTime dateProp = offre.getDateProposition() != null
-                ? offre.getDateProposition()
-                : LocalDateTime.now();
-        StatutOffre statut = offre.getStatut() != null ? offre.getStatut() : StatutOffre.PROPOSEE;
-        int id = executeInsert(
-                "INSERT INTO offre (conversation_id, montant, statut, date_proposition, date_reponse) VALUES (?, ?, ?, ?, ?)",
-                offre.getConversationId(),
-                offre.getMontant(),
-                statut,
-                dateProp,
-                offre.getDateReponse()
-        );
-        offre.setId(id);
-        offre.setStatut(statut);
-        offre.setDateProposition(dateProp);
-        return offre;
-    }
-
-    @Override
-    public boolean update(Offre offre) {
-        return executeUpdate(
-                "UPDATE offre SET montant = ?, statut = ?, date_reponse = ? WHERE id = ?",
-                offre.getMontant(),
-                offre.getStatut(),
-                offre.getDateReponse(),
-                offre.getId()
-        ) > 0;
-    }
-
-    @Override
-    public boolean delete(int id) {
-        return executeUpdate("DELETE FROM offre WHERE id = ?", id) > 0;
+                "UPDATE offre SET statut = 'REFUSEE', date_reponse = NOW() WHERE id = ? AND statut = 'PROPOSEE'",
+                offreId) > 0;
     }
 }

@@ -1,8 +1,10 @@
 package com.allotech.model;
 
 import java.time.LocalDateTime;
-import java.util.Objects;
 
+/**
+ * Offre de prix en DH proposee dans une conversation (table {@code offre}, RG17).
+ */
 public class Offre {
 
     private int id;
@@ -13,6 +15,7 @@ public class Offre {
     private LocalDateTime dateReponse;
 
     public Offre() {
+        this.statut = StatutOffre.PROPOSEE;
     }
 
     public Offre(int id, int conversationId, double montant, StatutOffre statut,
@@ -25,79 +28,21 @@ public class Offre {
         this.dateReponse = dateReponse;
     }
 
-    public Offre(int conversationId, double montant, StatutOffre statut,
-                 LocalDateTime dateProposition, LocalDateTime dateReponse) {
-        this(0, conversationId, montant, statut, dateProposition, dateReponse);
-    }
+    public int getId() { return id; }
+    public void setId(int id) { this.id = id; }
 
-    public int getId() {
-        return id;
-    }
+    public int getConversationId() { return conversationId; }
+    public void setConversationId(int conversationId) { this.conversationId = conversationId; }
 
-    public void setId(int id) {
-        this.id = id;
-    }
+    public double getMontant() { return montant; }
+    public void setMontant(double montant) { this.montant = montant; }
 
-    public int getConversationId() {
-        return conversationId;
-    }
+    public StatutOffre getStatut() { return statut; }
+    public void setStatut(StatutOffre statut) { this.statut = statut; }
 
-    public void setConversationId(int conversationId) {
-        this.conversationId = conversationId;
-    }
+    public LocalDateTime getDateProposition() { return dateProposition; }
+    public void setDateProposition(LocalDateTime dateProposition) { this.dateProposition = dateProposition; }
 
-    public double getMontant() {
-        return montant;
-    }
-
-    public void setMontant(double montant) {
-        this.montant = montant;
-    }
-
-    public StatutOffre getStatut() {
-        return statut;
-    }
-
-    public void setStatut(StatutOffre statut) {
-        this.statut = statut;
-    }
-
-    public LocalDateTime getDateProposition() {
-        return dateProposition;
-    }
-
-    public void setDateProposition(LocalDateTime dateProposition) {
-        this.dateProposition = dateProposition;
-    }
-
-    public LocalDateTime getDateReponse() {
-        return dateReponse;
-    }
-
-    public void setDateReponse(LocalDateTime dateReponse) {
-        this.dateReponse = dateReponse;
-    }
-
-    @Override
-    public boolean equals(Object o) {
-        if (this == o) return true;
-        if (!(o instanceof Offre offre)) return false;
-        return id != 0 && id == offre.id;
-    }
-
-    @Override
-    public int hashCode() {
-        return Objects.hash(id);
-    }
-
-    @Override
-    public String toString() {
-        return "Offre{" +
-                "id=" + id +
-                ", conversationId=" + conversationId +
-                ", montant=" + montant +
-                ", statut=" + statut +
-                ", dateProposition=" + dateProposition +
-                '}';
-    }
+    public LocalDateTime getDateReponse() { return dateReponse; }
+    public void setDateReponse(LocalDateTime dateReponse) { this.dateReponse = dateReponse; }
 }

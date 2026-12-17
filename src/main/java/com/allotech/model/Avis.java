@@ -1,10 +1,9 @@
 package com.allotech.model;
 
 import java.time.LocalDate;
-import java.util.Objects;
 
 /**
- * Avis client sur une demande acceptee (table {@code avis}, RF17, RF27, RG11).
+ * Avis d'un client sur une demande acceptee (table {@code avis}, RG11).
  */
 public class Avis {
 
@@ -16,123 +15,53 @@ public class Avis {
     private String commentaire;
     private LocalDate dateAvis;
 
-    // Champs enrichis pour l'affichage
+    // Champs d'affichage
     private String clientNom;
     private String technicienNom;
-    private String titreProbleme;
+    private String problemeTitre;
+    private Double prixConvenu;
 
     public Avis() {
     }
 
-    public Avis(int id, int demandeId, int clientId, int technicienId,
-                int note, String commentaire, LocalDate dateAvis) {
-        this.id = id;
+    public Avis(int demandeId, int clientId, int technicienId, int note, String commentaire) {
         this.demandeId = demandeId;
         this.clientId = clientId;
         this.technicienId = technicienId;
         this.note = note;
         this.commentaire = commentaire;
-        this.dateAvis = dateAvis;
     }
 
-    public Avis(int demandeId, int clientId, int technicienId,
-                int note, String commentaire, LocalDate dateAvis) {
-        this(0, demandeId, clientId, technicienId, note, commentaire, dateAvis);
-    }
+    public int getId() { return id; }
+    public void setId(int id) { this.id = id; }
 
-    public int getId() {
-        return id;
-    }
+    public int getDemandeId() { return demandeId; }
+    public void setDemandeId(int demandeId) { this.demandeId = demandeId; }
 
-    public void setId(int id) {
-        this.id = id;
-    }
+    public int getClientId() { return clientId; }
+    public void setClientId(int clientId) { this.clientId = clientId; }
 
-    public int getDemandeId() {
-        return demandeId;
-    }
+    public int getTechnicienId() { return technicienId; }
+    public void setTechnicienId(int technicienId) { this.technicienId = technicienId; }
 
-    public void setDemandeId(int demandeId) {
-        this.demandeId = demandeId;
-    }
+    public int getNote() { return note; }
+    public void setNote(int note) { this.note = note; }
 
-    public int getClientId() {
-        return clientId;
-    }
+    public String getCommentaire() { return commentaire; }
+    public void setCommentaire(String commentaire) { this.commentaire = commentaire; }
 
-    public void setClientId(int clientId) {
-        this.clientId = clientId;
-    }
+    public LocalDate getDateAvis() { return dateAvis; }
+    public void setDateAvis(LocalDate dateAvis) { this.dateAvis = dateAvis; }
 
-    public int getTechnicienId() {
-        return technicienId;
-    }
+    public String getClientNom() { return clientNom; }
+    public void setClientNom(String clientNom) { this.clientNom = clientNom; }
 
-    public void setTechnicienId(int technicienId) {
-        this.technicienId = technicienId;
-    }
+    public String getTechnicienNom() { return technicienNom; }
+    public void setTechnicienNom(String technicienNom) { this.technicienNom = technicienNom; }
 
-    public int getNote() {
-        return note;
-    }
+    public String getProblemeTitre() { return problemeTitre; }
+    public void setProblemeTitre(String problemeTitre) { this.problemeTitre = problemeTitre; }
 
-    public void setNote(int note) {
-        this.note = note;
-    }
-
-    public String getCommentaire() {
-        return commentaire;
-    }
-
-    public void setCommentaire(String commentaire) {
-        this.commentaire = commentaire;
-    }
-
-    public LocalDate getDateAvis() {
-        return dateAvis;
-    }
-
-    public void setDateAvis(LocalDate dateAvis) {
-        this.dateAvis = dateAvis;
-    }
-
-    public String getClientNom() {
-        return clientNom;
-    }
-
-    public void setClientNom(String clientNom) {
-        this.clientNom = clientNom;
-    }
-
-    public String getTechnicienNom() {
-        return technicienNom;
-    }
-
-    public void setTechnicienNom(String technicienNom) {
-        this.technicienNom = technicienNom;
-    }
-
-    public String getTitreProbleme() {
-        return titreProbleme;
-    }
-
-    public void setTitreProbleme(String titreProbleme) {
-        this.titreProbleme = titreProbleme;
-    }
-
-    @Override
-    public boolean equals(Object o) {
-        if (this == o) {
-            return true;
-        }
-        if (!(o instanceof Avis avis)) {
-            return false;
-        }
-        return id != 0 && id == avis.id;
-    }
-
-    @Override
-    public int hashCode() {
-        return Objects.hash(id);
-    }
+    public Double getPrixConvenu() { return prixConvenu; }
+    public void setPrixConvenu(Double prixConvenu) { this.prixConvenu = prixConvenu; }
 }
