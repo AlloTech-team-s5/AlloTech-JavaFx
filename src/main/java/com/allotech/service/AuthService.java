@@ -1,8 +1,6 @@
 package com.allotech.service;
 
-import com.allotech.dao.CategorieDAO;
 import com.allotech.dao.UtilisateurDAO;
-import com.allotech.model.Categorie;
 import com.allotech.model.Client;
 import com.allotech.model.Role;
 import com.allotech.model.StatutCompte;
@@ -15,76 +13,93 @@ import org.mindrot.jbcrypt.BCrypt;
 import java.util.Optional;
 
 /**
- * Service d'authentification et de gestion des comptes (RF1 a RF7, RG1, RG2, RG3, RG18).
+ * Logique metier d'authentification, inscription, resoumission de dossier technicien
+ * et gestion du compte (RF1-RF7, RG1-RG3, RG16, RG18).
  */
 public class AuthService {
 
-    private static final int MOT_DE_PASSE_MIN = 8;
-    private static final int SOUMISSIONS_MAX_DEFAUT = 3;
-
-    private final UtilisateurDAO utilisateurDAO;
-    private final CategorieDAO categorieDAO;
+    private final UtilisateurDAO dao;
 
     public AuthService() {
-        this(new UtilisateurDAO(), new CategorieDAO());
+        this(new UtilisateurDAO());
     }
 
-    public AuthService(UtilisateurDAO utilisateurDAO, CategorieDAO categorieDAO) {
-        this.utilisateurDAO = utilisateurDAO;
-        this.categorieDAO = categorieDAO;
+    public AuthService(UtilisateurDAO dao) {
+        this.dao = dao;
     }
+
+    // ------------------------------------------------------------------ CONNEXION (RF1)
 
     public Utilisateur connecter(String email, String motDePasse) {
-        if (!Validator.estNonVide(email) || !Validator.estNonVide(motDePasse)) {
-            throw new IllegalArgumentException("Veuillez saisir votre adresse e-mail et votre mot de passe.");
+        if (!Validator.estEmailValide(email)) {
+            throw new IllegalArgumentException("Veuillez saisir une adresse e-mail valide.");
+        }
+        if (!Validator.estNonVide(motDePasse)) {
+            throw new IllegalArgumentException("Veuillez saisir votre mot de passe.");
         }
 
-        Optional<Utilisateur> trouve = utilisateurDAO.findByEmail(email.trim());
-        if (trouve.isEmpty()) {
+        Utilisateur u = dao.findByEmail(email.trim())
+                .orElseThrow(() -> new IllegalArgumentException("E-mail ou mot de passe incorrect."));
+
+        boolean motDePasseOk;
+        try {
+            motDePasseOk = BCrypt.checkpw(motDePasse, u.getMotDePasse());
+        } catch (IllegalArgumentException e) {
+            motDePasseOk = false;
+        }
+        if (!motDePasseOk) {
             throw new IllegalArgumentException("E-mail ou mot de passe incorrect.");
         }
 
-        Utilisateur utilisateur = trouve.get();
-        if (!BCrypt.checkpw(motDePasse, utilisateur.getMotDePasse())) {
-            throw new IllegalArgumentException("E-mail ou mot de passe incorrect.");
+        // RG13 : Un compte client suspendu ne peut plus se connecter.
+        // Un technicien suspendu/en attente/refuse voit l'ecran de statut (RF4).
+        if (u.getRole() == Role.CLIENT && u.getStatutCompte() == StatutCompte.SUSPENDU) {
+            throw new IllegalArgumentException("Votre compte est suspendu. Contactez l'administrateur.");
+        }
+        if (u.getRole() == Role.ADMIN && u.getStatutCompte() == StatutCompte.SUSPENDU) {
+            throw new IllegalArgumentException("Ce compte administrateur est suspendu.");
         }
 
-        Session.setUtilisateur(utilisateur);
-        return utilisateur;
+        if (u.getRole() == Role.TECHNICIEN) {
+            return dao.findTechnicienCompletById(u.getId()).<Utilisateur>map(t -> t).orElse(u);
+        }
+        if (u.getRole() == Role.CLIENT) {
+            return dao.findClientById(u.getId()).<Utilisateur>map(c -> c).orElse(u);
+        }
+        return u;
     }
+
+    // ------------------------------------------------------------------ INSCRIPTION CLIENT (RF2)
 
     public Client inscrireClient(String nomComplet, String email, String telephone,
-                                 String ville, String adresse,
-                                 String motDePasse, String confirmationMdp) {
-        verifierChampsCommuns(nomComplet, email, telephone, ville, motDePasse, confirmationMdp);
+                                 String ville, String adresse, String motDePasse, String photo) {
+        validerChampsCommuns(nomComplet, email, telephone, ville, motDePasse);
+        String emailPropre = email.trim().toLowerCase();
 
-        String emailPropre = email.trim();
-        if (utilisateurDAO.emailExiste(emailPropre)) {
-            throw new IllegalArgumentException("Un compte existe déjà avec cette adresse e-mail.");
+        if (dao.existsByEmail(emailPropre)) {
+            throw new IllegalArgumentException("Cette adresse e-mail est déjà utilisée.");
         }
 
-        Client client = new Client();
-        client.setNomComplet(nomComplet.trim());
-        client.setEmail(emailPropre);
-        client.setTelephone(telephone.trim());
-        client.setVille(ville.trim());
-        client.setAdresse(Validator.estNonVide(adresse) ? adresse.trim() : null);
-        client.setMotDePasse(BCrypt.hashpw(motDePasse, BCrypt.gensalt()));
-        return utilisateurDAO.insertClient(client);
+        Client c = new Client();
+        c.setNomComplet(nomComplet.trim());
+        c.setEmail(emailPropre);
+        c.setTelephone(telephone.trim());
+        c.setVille(ville.trim());
+        c.setAdresse(adresse == null ? "" : adresse.trim());
+        c.setPhoto(photo);
+        c.setMotDePasse(BCrypt.hashpw(motDePasse, BCrypt.gensalt()));
+        return dao.inscrireClientTransaction(c);
     }
 
-    public Technicien inscrireTechnicien(String nomComplet, String email, String telephone,
-                                         String ville, int categorieId, String cin,
-                                         String photoCin, String cv, String photoProfil,
-                                         String experience, String motDePasse, String confirmationMdp) {
-        verifierChampsCommuns(nomComplet, email, telephone, ville, motDePasse, confirmationMdp);
+    // ------------------------------------------------------------------ INSCRIPTION TECHNICIEN (RF3, RG2, RG18)
 
+    public Technicien inscrireTechnicien(String nomComplet, String email, String telephone,
+                                         String ville, int categorieId, String experience,
+                                         String cin, String photoCin, String cv,
+                                         String photo, String motDePasse) {
+        validerChampsCommuns(nomComplet, email, telephone, ville, motDePasse);
         if (categorieId <= 0) {
-            throw new IllegalArgumentException("Veuillez sélectionner une catégorie de métier.");
-        }
-        Optional<Categorie> categorie = categorieDAO.findById(categorieId);
-        if (categorie.isEmpty() || !categorie.get().isActif()) {
-            throw new IllegalArgumentException("La catégorie choisie est invalide ou désactivée.");
+            throw new IllegalArgumentException("Veuillez choisir une catégorie de métier.");
         }
         if (!Validator.estNonVide(cin) || !Validator.longueurEntre(cin, 4, 20)) {
             throw new IllegalArgumentException("Le numéro de CIN est obligatoire (4 à 20 caractères).");
@@ -92,155 +107,72 @@ public class AuthService {
         if (!Validator.estNonVide(photoCin)) {
             throw new IllegalArgumentException("La photo de la CIN est obligatoire pour la vérification.");
         }
-
-        String emailPropre = email.trim();
-        String cinPropre = cin.trim().toUpperCase();
-        if (utilisateurDAO.emailExiste(emailPropre)) {
-            throw new IllegalArgumentException("Un compte existe déjà avec cette adresse e-mail.");
+        if (!Validator.estNonVide(cv)) {
+            throw new IllegalArgumentException("Le CV est obligatoire pour déposer votre dossier.");
         }
-        if (utilisateurDAO.cinExiste(cinPropre)) {
+
+        String emailPropre = email.trim().toLowerCase();
+        String cinPropre = cin.trim().toUpperCase();
+
+        if (dao.isEmailOuCinRefuseDefinitif(emailPropre, cinPropre)) {
+            throw new IllegalArgumentException(
+                    "Inscription impossible : cet e-mail ou cette CIN a fait l'objet d'un refus définitif.");
+        }
+        if (dao.existsByEmail(emailPropre)) {
+            throw new IllegalArgumentException("Cette adresse e-mail est déjà utilisée.");
+        }
+        if (dao.existsByCin(cinPropre)) {
             throw new IllegalArgumentException("Ce numéro de CIN est déjà enregistré.");
         }
 
-        Technicien tech = new Technicien();
-        tech.setNomComplet(nomComplet.trim());
-        tech.setEmail(emailPropre);
-        tech.setTelephone(telephone.trim());
-        tech.setVille(ville.trim());
-        tech.setPhoto(Validator.estNonVide(photoProfil) ? photoProfil.trim() : null);
-        tech.setCategorieId(categorieId);
-        tech.setCin(cinPropre);
-        tech.setPhotoCin(photoCin.trim());
-        tech.setCv(Validator.estNonVide(cv) ? cv.trim() : null);
-        tech.setExperience(Validator.estNonVide(experience) ? experience.trim() : null);
-        tech.setMotDePasse(BCrypt.hashpw(motDePasse, BCrypt.gensalt()));
-
-        return utilisateurDAO.insertTechnicien(tech);
+        Technicien t = new Technicien();
+        t.setNomComplet(nomComplet.trim());
+        t.setEmail(emailPropre);
+        t.setTelephone(telephone.trim());
+        t.setVille(ville.trim());
+        t.setCategorieId(categorieId);
+        t.setExperience(experience == null ? "" : experience.trim());
+        t.setCin(cinPropre);
+        t.setPhotoCin(photoCin);
+        t.setCv(cv);
+        t.setPhoto(photo);
+        t.setMotDePasse(BCrypt.hashpw(motDePasse, BCrypt.gensalt()));
+        return dao.inscrireTechnicienTransaction(t);
     }
 
-    public Technicien renvoyerDossierTechnicien(int technicienId, int categorieId, String photoCin,
-                                                 String cv, String photoProfil, String experience) {
-        Utilisateur u = utilisateurDAO.findById(technicienId)
-                .orElseThrow(() -> new IllegalArgumentException("Compte technicien introuvable."));
-        if (!(u instanceof Technicien tech)) {
-            throw new IllegalArgumentException("Ce compte n'est pas un compte technicien.");
-        }
+    // ------------------------------------------------------------------ RENVOI DOSSIER (RF5, RG3, RG18)
+
+    public Technicien renvoyerDossierTechnicien(int technicienId, String nouveauCv,
+                                                String nouvellePhoto, String nouvelleCin) {
+        Technicien tech = dao.findTechnicienCompletById(technicienId)
+                .orElseThrow(() -> new IllegalArgumentException("Technicien introuvable."));
+
         if (tech.getStatutCompte() != StatutCompte.REFUSE) {
             throw new IllegalArgumentException("Seul un dossier refusé pour modification peut être renvoyé.");
         }
 
-        int maxSoumissions = getMaxSoumissions();
+        int maxSoumissions = AppConfig.getInt("technicien.soumissions.max", 3);
         if (tech.getNombreSoumissions() >= maxSoumissions) {
             throw new IllegalArgumentException(
-                    "Nombre maximal de soumissions atteint (" + maxSoumissions + ").");
+                    "Nombre maximal de soumissions (" + maxSoumissions + ") atteint : aucun renvoi possible.");
         }
 
-        if (categorieId <= 0) {
-            throw new IllegalArgumentException("Veuillez sélectionner une catégorie de métier.");
-        }
-        if (!Validator.estNonVide(photoCin)) {
-            throw new IllegalArgumentException("La photo de la CIN est obligatoire.");
+        if (!Validator.estNonVide(nouveauCv) && !Validator.estNonVide(nouvellePhoto)
+                && !Validator.estNonVide(nouvelleCin)) {
+            throw new IllegalArgumentException(
+                    "Veuillez joindre au moins un document mis à jour (CV, photo ou CIN) avant de renvoyer.");
         }
 
-        tech.setCategorieId(categorieId);
-        tech.setPhotoCin(photoCin.trim());
-        tech.setCv(Validator.estNonVide(cv) ? cv.trim() : null);
-        if (Validator.estNonVide(photoProfil)) {
-            tech.setPhoto(photoProfil.trim());
-        }
-        tech.setExperience(Validator.estNonVide(experience) ? experience.trim() : null);
-
-        utilisateurDAO.resoumettreDossierTechnicien(tech);
-        tech.setStatutCompte(StatutCompte.EN_ATTENTE);
-        tech.setMotifRefus(null);
-        tech.setNombreSoumissions(tech.getNombreSoumissions() + 1);
-
-        if (Session.getUtilisateur() != null && Session.getUtilisateur().getId() == tech.getId()) {
-            Session.setUtilisateur(tech);
-        }
-        return tech;
+        dao.renvoyerDossierTechnicien(technicienId, nouveauCv, nouvellePhoto, nouvelleCin);
+        return dao.findTechnicienCompletById(technicienId).orElse(tech);
     }
 
-    public int getMaxSoumissions() {
-        try {
-            return AppConfig.getInt("technicien.soumissions.max", SOUMISSIONS_MAX_DEFAUT);
-        } catch (IllegalStateException e) {
-            return SOUMISSIONS_MAX_DEFAUT;
-        }
-    }
+    // ------------------------------------------------------------------ PARAMETRES COMPTE (RF6, RF7)
 
-    public Utilisateur modifierProfil(int utilisateurId, String nomComplet, String telephone,
-                                      String ville, String adresse, String photo) {
-        Utilisateur u = utilisateurDAO.findById(utilisateurId)
-                .orElseThrow(() -> new IllegalArgumentException("Utilisateur introuvable."));
-
+    public Utilisateur modifierCompteClient(int clientId, String nomComplet, String telephone,
+                                            String ville, String adresse, String photo) {
         if (!Validator.estNonVide(nomComplet) || !Validator.longueurEntre(nomComplet, 2, 100)) {
             throw new IllegalArgumentException("Le nom complet doit contenir entre 2 et 100 caractères.");
-        }
-        if (!Validator.estTelephoneValide(telephone)) {
-            throw new IllegalArgumentException("Numéro de téléphone marocain invalide.");
-        }
-        if (!Validator.estNonVide(ville)) {
-            throw new IllegalArgumentException("La ville est obligatoire.");
-        }
-
-        u.setNomComplet(nomComplet.trim());
-        u.setTelephone(telephone.trim());
-        u.setVille(ville.trim());
-        if (Validator.estNonVide(photo)) {
-            u.setPhoto(photo.trim());
-        }
-        if (u instanceof Client client) {
-            client.setAdresse(Validator.estNonVide(adresse) ? adresse.trim() : null);
-        }
-
-        utilisateurDAO.updateProfil(u);
-        if (Session.getUtilisateur() != null && Session.getUtilisateur().getId() == u.getId()) {
-            Session.setUtilisateur(u);
-        }
-        return u;
-    }
-
-    public void changerMotDePasse(int utilisateurId, String ancienMotDePasse,
-                                  String nouveauMotDePasse, String confirmation) {
-        Utilisateur u = utilisateurDAO.findById(utilisateurId)
-                .orElseThrow(() -> new IllegalArgumentException("Utilisateur introuvable."));
-
-        if (!Validator.estNonVide(ancienMotDePasse) || !BCrypt.checkpw(ancienMotDePasse, u.getMotDePasse())) {
-            throw new IllegalArgumentException("L'ancien mot de passe est incorrect.");
-        }
-        verifierMotDePasse(nouveauMotDePasse, confirmation);
-
-        String hash = BCrypt.hashpw(nouveauMotDePasse, BCrypt.gensalt());
-        utilisateurDAO.updateMotDePasse(utilisateurId, hash);
-        u.setMotDePasse(hash);
-        if (Session.getUtilisateur() != null && Session.getUtilisateur().getId() == u.getId()) {
-            Session.setUtilisateur(u);
-        }
-    }
-
-    public void supprimerCompteClient(int clientId, String motDePasse) {
-        Utilisateur u = utilisateurDAO.findById(clientId)
-                .orElseThrow(() -> new IllegalArgumentException("Compte introuvable."));
-        if (u.getRole() != Role.CLIENT) {
-            throw new IllegalArgumentException("Seul un compte client peut être supprimé ici.");
-        }
-        if (!Validator.estNonVide(motDePasse) || !BCrypt.checkpw(motDePasse, u.getMotDePasse())) {
-            throw new IllegalArgumentException("Mot de passe incorrect.");
-        }
-        utilisateurDAO.delete(clientId);
-        if (Session.getUtilisateur() != null && Session.getUtilisateur().getId() == clientId) {
-            Session.deconnecter();
-        }
-    }
-
-    private static void verifierChampsCommuns(String nomComplet, String email, String telephone,
-                                              String ville, String motDePasse, String confirmationMdp) {
-        if (!Validator.estNonVide(nomComplet) || !Validator.longueurEntre(nomComplet, 2, 100)) {
-            throw new IllegalArgumentException("Le nom complet doit contenir entre 2 et 100 caractères.");
-        }
-        if (!Validator.estEmailValide(email)) {
-            throw new IllegalArgumentException("L'adresse e-mail n'est pas valide.");
         }
         if (!Validator.estTelephoneValide(telephone)) {
             throw new IllegalArgumentException("Numéro de téléphone marocain invalide (ex : 0612345678).");
@@ -248,16 +180,75 @@ public class AuthService {
         if (!Validator.estNonVide(ville)) {
             throw new IllegalArgumentException("La ville est obligatoire.");
         }
-        verifierMotDePasse(motDePasse, confirmationMdp);
+        dao.updateProfilClient(clientId, nomComplet.trim(), telephone.trim(), ville.trim(),
+                adresse == null ? "" : adresse.trim(), photo);
+        return dao.findClientById(clientId).orElseThrow();
     }
 
-    private static void verifierMotDePasse(String motDePasse, String confirmation) {
-        if (!Validator.estNonVide(motDePasse) || motDePasse.length() < MOT_DE_PASSE_MIN) {
-            throw new IllegalArgumentException(
-                    "Le mot de passe doit contenir au moins " + MOT_DE_PASSE_MIN + " caractères.");
+    public Utilisateur modifierCompteBase(int userId, String nomComplet, String telephone,
+                                          String ville, String photo) {
+        if (!Validator.estNonVide(nomComplet) || !Validator.longueurEntre(nomComplet, 2, 100)) {
+            throw new IllegalArgumentException("Le nom complet doit contenir entre 2 et 100 caractères.");
         }
-        if (!motDePasse.equals(confirmation)) {
-            throw new IllegalArgumentException("Les mots de passe ne correspondent pas.");
+        if (!Validator.estTelephoneValide(telephone)) {
+            throw new IllegalArgumentException("Numéro de téléphone marocain invalide (ex : 0612345678).");
+        }
+        dao.updateProfilBase(userId, nomComplet.trim(), telephone.trim(),
+                ville == null ? "" : ville.trim(), photo);
+        Optional<Utilisateur> u = dao.findById(userId);
+        if (u.isPresent() && u.get().getRole() == Role.TECHNICIEN) {
+            return dao.findTechnicienCompletById(userId).<Utilisateur>map(t -> t).orElse(u.get());
+        }
+        return u.orElseThrow();
+    }
+
+    public void changerMotDePasse(int userId, String ancienMotDePasse, String nouveauMotDePasse) {
+        if (!Validator.estNonVide(ancienMotDePasse) || !Validator.estNonVide(nouveauMotDePasse)) {
+            throw new IllegalArgumentException("Veuillez renseigner l'ancien et le nouveau mot de passe.");
+        }
+        if (nouveauMotDePasse.length() < 8) {
+            throw new IllegalArgumentException("Le nouveau mot de passe doit contenir au moins 8 caractères.");
+        }
+        Utilisateur u = dao.findById(userId)
+                .orElseThrow(() -> new IllegalArgumentException("Utilisateur introuvable."));
+        if (!BCrypt.checkpw(ancienMotDePasse, u.getMotDePasse())) {
+            throw new IllegalArgumentException("L'ancien mot de passe est incorrect.");
+        }
+        dao.updateMotDePasse(userId, BCrypt.hashpw(nouveauMotDePasse, BCrypt.gensalt()));
+    }
+
+    public void supprimerCompteClient(int clientId) {
+        Utilisateur u = dao.findById(clientId)
+                .orElseThrow(() -> new IllegalArgumentException("Compte introuvable."));
+        if (u.getRole() != Role.CLIENT) {
+            throw new IllegalArgumentException("Seul un compte client peut être supprimé depuis les paramètres.");
+        }
+        dao.delete(clientId);
+    }
+
+    public Technicien rechargerTechnicien(int technicienId) {
+        return dao.findTechnicienCompletById(technicienId)
+                .orElseThrow(() -> new IllegalArgumentException("Technicien introuvable."));
+    }
+
+    // ------------------------------------------------------------------ VALIDATIONS
+
+    private static void validerChampsCommuns(String nomComplet, String email, String telephone,
+                                             String ville, String motDePasse) {
+        if (!Validator.estNonVide(nomComplet) || !Validator.longueurEntre(nomComplet, 2, 100)) {
+            throw new IllegalArgumentException("Le nom complet doit contenir entre 2 et 100 caractères.");
+        }
+        if (!Validator.estEmailValide(email)) {
+            throw new IllegalArgumentException("L'adresse e-mail n'est pas valide.");
+        }
+        if (!Validator.estTelephoneValide(telephone)) {
+            throw new IllegalArgumentException("Numéro de téléphone marocain invalide (ex : 0612345678 ou +212612345678).");
+        }
+        if (!Validator.estNonVide(ville)) {
+            throw new IllegalArgumentException("La ville est obligatoire.");
+        }
+        if (!Validator.estNonVide(motDePasse) || motDePasse.length() < 6) {
+            throw new IllegalArgumentException("Le mot de passe doit contenir au moins 6 caractères.");
         }
     }
 }

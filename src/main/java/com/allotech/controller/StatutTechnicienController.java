@@ -1,211 +1,161 @@
 package com.allotech.controller;
 
-import com.allotech.model.Categorie;
 import com.allotech.model.StatutCompte;
 import com.allotech.model.Technicien;
 import com.allotech.model.Utilisateur;
 import com.allotech.service.AuthService;
-import com.allotech.service.CategorieService;
 import com.allotech.service.Session;
 import com.allotech.util.AlertUtil;
 import com.allotech.util.AppConfig;
 import com.allotech.util.DataAccessException;
+import com.allotech.util.FileStorageUtil;
+import com.allotech.util.UiIcons;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
-import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
-import javafx.scene.control.TextArea;
+import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.scene.paint.Color;
 import javafx.stage.FileChooser;
 
 import java.io.File;
-import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
-import java.nio.file.StandardCopyOption;
 
 /**
- * Controleur des ecrans de statut technicien / compte bloque (RF4, RF5, RG3, RG13, RG18).
+ * Controleur de l'ecran Statut du compte Technicien (Figma 09, RF4, RF5, RG3, RG18).
+ * N'affiche que la carte correspondant au statut reel du technicien connecte.
  */
 public class StatutTechnicienController {
 
-    @FXML private Label lblBadgeStatut;
-    @FXML private Label lblTitreStatut;
-    @FXML private Label lblDescription;
+    @FXML private StackPane iconeNotifContainer;
+    @FXML private Label lblBadgeNotif;
 
-    @FXML private VBox blocMotifRefus;
+    @FXML private VBox cardEnAttente;
+    @FXML private VBox cardRefuse;
+    @FXML private VBox cardRefuseDefinitif;
+    @FXML private VBox cardSuspendu;
+
     @FXML private Label lblMotifRefus;
-
-    @FXML private VBox blocResoumission;
     @FXML private Label lblSoumissions;
-    @FXML private ComboBox<Categorie> cmbCategorie;
-    @FXML private TextArea txtExperience;
-    @FXML private Label lblPhotoCin;
-    @FXML private Label lblCv;
-    @FXML private Label lblPhotoProfil;
-    @FXML private Button btnRenvoyer;
-    @FXML private Label lblErreur;
+    @FXML private Button btnReuploadCv;
+    @FXML private Button btnReuploadPhoto;
+    @FXML private Button btnReuploadCin;
+    @FXML private Button btnRenvoyerDossier;
+    @FXML private Label lblMotifRefusDefinitif;
+    @FXML private Label lblFeedback;
 
     private final AuthService authService = new AuthService();
-    private final CategorieService categorieService = new CategorieService();
-
-    private Technicien technicien;
-    private String cheminPhotoCin;
-    private String cheminCv;
-    private String cheminPhotoProfil;
+    private String nouveauCv;
+    private String nouvellePhoto;
+    private String nouvelleCin;
 
     @FXML
     private void initialize() {
-        lblErreur.setText("");
+        if (iconeNotifContainer != null) {
+            iconeNotifContainer.getChildren().setAll(UiIcons.icone(UiIcons.BELL, Color.web("#351C4D"), 15));
+        }
+
         Utilisateur u = Session.getUtilisateur();
-        if (u == null) {
-            SceneNavigator.allerVersConnexion();
-            return;
+        if (u != null) {
+            SceneNavigator.demarrerNotifications(u, null);
         }
 
-        if (u.getStatutCompte() == StatutCompte.SUSPENDU) {
-            afficherSuspendu();
-            return;
-        }
-
-        if (!(u instanceof Technicien t)) {
-            SceneNavigator.allerVersConnexion();
-            return;
-        }
-
-        this.technicien = t;
-        switch (t.getStatutCompte()) {
-            case EN_ATTENTE -> afficherEnAttente();
-            case REFUSE -> afficherRefuse();
-            case REFUSE_DEFINITIF -> afficherRefuseDefinitif();
-            default -> SceneNavigator.ouvrirApresConnexion(t);
+        if (u instanceof Technicien tech) {
+            afficherStatut(tech);
         }
     }
 
-    private void afficherEnAttente() {
-        lblBadgeStatut.setText("EN_ATTENTE");
-        lblBadgeStatut.getStyleClass().setAll("badge-statut", "badge-attente");
-        lblTitreStatut.setText("Votre dossier est en cours de vérification par l'administrateur.");
-        lblDescription.setText("Vous aurez accès à votre espace technicien dès que votre CV, votre photo et votre CIN auront été validés. Aucune autre page n'est accessible pour le moment.");
-        masquerBloc(blocMotifRefus);
-        masquerBloc(blocResoumission);
-    }
+    private void afficherStatut(Technicien tech) {
+        cacher(cardEnAttente);
+        cacher(cardRefuse);
+        cacher(cardRefuseDefinitif);
+        cacher(cardSuspendu);
 
-    private void afficherRefuse() {
-        lblBadgeStatut.setText("REFUSE — À MODIFIER");
-        lblBadgeStatut.getStyleClass().setAll("badge-statut", "badge-attente");
-        lblTitreStatut.setText("Votre dossier a été refusé pour modification.");
-        lblDescription.setText("Corrigez les éléments demandés puis renvoyez votre dossier pour une nouvelle vérification.");
-
-        afficherBloc(blocMotifRefus);
-        lblMotifRefus.setText(technicien.getMotifRefus() != null
-                ? technicien.getMotifRefus()
-                : "Aucun motif précisé.");
-
-        int max = authService.getMaxSoumissions();
-        lblSoumissions.setText("Soumission " + technicien.getNombreSoumissions() + " / " + max + " maximum");
-
-        if (technicien.getNombreSoumissions() >= max) {
-            masquerBloc(blocResoumission);
-            lblErreur.setText("Vous avez atteint le nombre maximal de soumissions (" + max + ").");
-            return;
+        StatutCompte st = tech.getStatutCompte();
+        if (st == StatutCompte.EN_ATTENTE) {
+            montrer(cardEnAttente);
+        } else if (st == StatutCompte.REFUSE) {
+            montrer(cardRefuse);
+            String motif = tech.getMotifRefus() != null && !tech.getMotifRefus().isEmpty()
+                    ? tech.getMotifRefus()
+                    : "Merci de vérifier vos documents et de renvoyer votre dossier.";
+            lblMotifRefus.setText("Motif du refus : " + motif);
+            int max = AppConfig.getInt("technicien.soumissions.max", 3);
+            lblSoumissions.setText("Soumission " + tech.getNombreSoumissions() + " / " + max + " maximum");
+            btnRenvoyerDossier.setDisable(tech.getNombreSoumissions() >= max);
+        } else if (st == StatutCompte.REFUSE_DEFINITIF) {
+            montrer(cardRefuseDefinitif);
+            String motif = tech.getMotifRefus() != null && !tech.getMotifRefus().isEmpty()
+                    ? tech.getMotifRefus()
+                    : "Dossier non conforme.";
+            lblMotifRefusDefinitif.setText("Motif : " + motif);
+        } else if (st == StatutCompte.SUSPENDU) {
+            montrer(cardSuspendu);
         }
+    }
 
-        afficherBloc(blocResoumission);
-        try {
-            cmbCategorie.getItems().setAll(categorieService.listerActives());
-            cmbCategorie.getItems().stream()
-                    .filter(c -> c.getId() == technicien.getCategorieId())
-                    .findFirst()
-                    .ifPresent(cmbCategorie::setValue);
-        } catch (DataAccessException e) {
-            lblErreur.setText(e.getUserMessage());
+    private void cacher(VBox box) {
+        if (box != null) {
+            box.setVisible(false);
+            box.setManaged(false);
         }
-
-        cheminPhotoCin = technicien.getPhotoCin();
-        cheminCv = technicien.getCv();
-        cheminPhotoProfil = technicien.getPhoto();
-        txtExperience.setText(technicien.getExperience() != null ? technicien.getExperience() : "");
-        lblPhotoCin.setText(nomFichier(cheminPhotoCin, "Aucun fichier"));
-        lblCv.setText(nomFichier(cheminCv, "Aucun fichier"));
-        lblPhotoProfil.setText(nomFichier(cheminPhotoProfil, "Aucun fichier"));
     }
 
-    private void afficherRefuseDefinitif() {
-        lblBadgeStatut.setText("REFUSE_DEFINITIF");
-        lblBadgeStatut.getStyleClass().setAll("badge-statut", "badge-refuse");
-        lblTitreStatut.setText("Votre dossier a été refusé définitivement.");
-        lblDescription.setText("Aucun renvoi n'est possible. Votre adresse e-mail et votre CIN restent bloquées pour toute nouvelle inscription.");
-        afficherBloc(blocMotifRefus);
-        lblMotifRefus.setText(technicien.getMotifRefus() != null
-                ? technicien.getMotifRefus()
-                : "Dossier non conforme.");
-        masquerBloc(blocResoumission);
-    }
-
-    private void afficherSuspendu() {
-        lblBadgeStatut.setText("SUSPENDU");
-        lblBadgeStatut.getStyleClass().setAll("badge-statut", "badge-refuse");
-        lblTitreStatut.setText("Compte suspendu");
-        lblDescription.setText("Votre compte a été suspendu par l'administrateur. L'accès aux autres pages est bloqué jusqu'à réactivation.");
-        masquerBloc(blocMotifRefus);
-        masquerBloc(blocResoumission);
-    }
-
-    @FXML
-    private void choisirPhotoCin() {
-        String copie = choisirEtCopierFichier("Nouvelle photo de la CIN", "cin",
-                "Images", "*.png", "*.jpg", "*.jpeg");
-        if (copie != null) {
-            cheminPhotoCin = copie;
-            lblPhotoCin.setText(Paths.get(copie).getFileName().toString());
+    private void montrer(VBox box) {
+        if (box != null) {
+            box.setVisible(true);
+            box.setManaged(true);
         }
     }
 
     @FXML
-    private void choisirCv() {
-        String copie = choisirEtCopierFichier("Nouveau CV", "cv",
-                "Documents PDF / Images", "*.pdf", "*.png", "*.jpg", "*.jpeg");
-        if (copie != null) {
-            cheminCv = copie;
-            lblCv.setText(Paths.get(copie).getFileName().toString());
+    private void choisirNouveauCv() {
+        File f = choisirFichier("Nouveau CV", "Documents", "*.pdf", "*.doc", "*.docx", "*.png", "*.jpg");
+        if (f != null) {
+            nouveauCv = FileStorageUtil.sauvegarderFichier(f, "cv");
+            btnReuploadCv.setText("CV ✓");
         }
     }
 
     @FXML
-    private void choisirPhotoProfil() {
-        String copie = choisirEtCopierFichier("Nouvelle photo de profil", "photos",
-                "Images", "*.png", "*.jpg", "*.jpeg");
-        if (copie != null) {
-            cheminPhotoProfil = copie;
-            lblPhotoProfil.setText(Paths.get(copie).getFileName().toString());
+    private void choisirNouvellePhoto() {
+        File f = choisirFichier("Nouvelle photo de profil", "Images", "*.png", "*.jpg", "*.jpeg");
+        if (f != null) {
+            nouvellePhoto = FileStorageUtil.sauvegarderFichier(f, "photos");
+            btnReuploadPhoto.setText("Photo ✓");
+        }
+    }
+
+    @FXML
+    private void choisirNouvelleCin() {
+        File f = choisirFichier("Nouvelle photo CIN", "Images / PDF", "*.png", "*.jpg", "*.jpeg", "*.pdf");
+        if (f != null) {
+            nouvelleCin = FileStorageUtil.sauvegarderFichier(f, "cin");
+            btnReuploadCin.setText("CIN ✓");
         }
     }
 
     @FXML
     private void renvoyerDossier() {
-        lblErreur.setText("");
-        if (technicien == null) {
+        lblFeedback.setText("");
+        if (!(Session.getUtilisateur() instanceof Technicien tech)) {
             return;
         }
         try {
-            Categorie cat = cmbCategorie.getValue();
-            int categorieId = cat != null ? cat.getId() : 0;
-            Technicien maj = authService.renvoyerDossierTechnicien(
-                    technicien.getId(),
-                    categorieId,
-                    cheminPhotoCin,
-                    cheminCv,
-                    cheminPhotoProfil,
-                    txtExperience.getText());
+            Technicien misAJour = authService.renvoyerDossierTechnicien(
+                    tech.getId(), nouveauCv, nouvellePhoto, nouvelleCin);
+            Session.connecter(misAJour);
             AlertUtil.succes("Votre dossier a été renvoyé pour vérification.");
-            SceneNavigator.ouvrirApresConnexion(maj);
+            afficherStatut(misAJour);
         } catch (IllegalArgumentException e) {
-            lblErreur.setText(e.getMessage());
+            lblFeedback.setText(e.getMessage());
         } catch (DataAccessException e) {
-            lblErreur.setText(e.getUserMessage());
+            lblFeedback.setText(e.getUserMessage());
         }
+    }
+
+    @FXML
+    private void ouvrirNotifications() {
+        SceneNavigator.afficherFenetreNotifications(Session.getUtilisateur());
     }
 
     @FXML
@@ -213,42 +163,10 @@ public class StatutTechnicienController {
         SceneNavigator.allerVersConnexion();
     }
 
-    private String choisirEtCopierFichier(String titre, String sousDossier, String descFiltre, String... extensions) {
-        FileChooser chooser = new FileChooser();
-        chooser.setTitle(titre);
-        chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter(descFiltre, extensions));
-        File fichier = chooser.showOpenDialog(SceneNavigator.getFenetrePrincipale());
-        if (fichier == null) {
-            return null;
-        }
-        try {
-            String dossierBase = AppConfig.get("stockage.dossier", "uploads");
-            Path destinationDir = Paths.get(dossierBase, sousDossier);
-            Files.createDirectories(destinationDir);
-            String nomUnique = System.currentTimeMillis() + "_" + fichier.getName().replaceAll("\\s+", "_");
-            Path destination = destinationDir.resolve(nomUnique);
-            Files.copy(fichier.toPath(), destination, StandardCopyOption.REPLACE_EXISTING);
-            return dossierBase + "/" + sousDossier + "/" + nomUnique;
-        } catch (IOException | IllegalStateException e) {
-            AlertUtil.erreur("Impossible d'enregistrer le fichier : " + e.getMessage());
-            return null;
-        }
-    }
-
-    private static String nomFichier(String chemin, String defaut) {
-        if (chemin == null || chemin.isBlank()) {
-            return defaut;
-        }
-        return Paths.get(chemin).getFileName().toString();
-    }
-
-    private static void afficherBloc(VBox bloc) {
-        bloc.setVisible(true);
-        bloc.setManaged(true);
-    }
-
-    private static void masquerBloc(VBox bloc) {
-        bloc.setVisible(false);
-        bloc.setManaged(false);
+    private File choisirFichier(String titre, String desc, String... exts) {
+        FileChooser fc = new FileChooser();
+        fc.setTitle(titre);
+        fc.getExtensionFilters().add(new FileChooser.ExtensionFilter(desc, exts));
+        return fc.showOpenDialog(SceneNavigator.getPrimaryStage());
     }
 }

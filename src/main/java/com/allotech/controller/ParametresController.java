@@ -6,112 +6,120 @@ import com.allotech.model.Utilisateur;
 import com.allotech.service.AuthService;
 import com.allotech.service.Session;
 import com.allotech.util.AlertUtil;
-import com.allotech.util.AppConfig;
 import com.allotech.util.DataAccessException;
+import com.allotech.util.FileStorageUtil;
+import com.allotech.util.UiIcons;
+import com.allotech.util.Validator;
 import javafx.fxml.FXML;
+import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextField;
-import javafx.scene.layout.VBox;
+import javafx.scene.layout.StackPane;
 import javafx.stage.FileChooser;
 
 import java.io.File;
-import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
-import java.nio.file.StandardCopyOption;
 
 /**
- * Controleur de la page Parametres du compte (RF6, RF7).
+ * Controleur commun des ecrans Parametres Client (Figma 12) et Parametres Technicien (Figma 08).
  */
 public class ParametresController {
 
+    @FXML private StackPane avatarPreviewContainer;
     @FXML private TextField txtNomComplet;
-    @FXML private TextField txtEmail;
     @FXML private TextField txtTelephone;
-    @FXML private TextField txtVille;
-    @FXML private VBox blocAdresse;
     @FXML private TextField txtAdresse;
-    @FXML private Label lblPhotoProfil;
+    @FXML private TextField txtVille;
 
-    @FXML private PasswordField pwdAncien;
-    @FXML private PasswordField pwdNouveau;
-    @FXML private PasswordField pwdConfirmation;
-
-    @FXML private VBox blocSuppression;
-    @FXML private PasswordField pwdSuppression;
-    @FXML private Label lblMessage;
+    @FXML private PasswordField txtAncienMdp;
+    @FXML private PasswordField txtNouveauMdp;
+    @FXML private Label lblFeedback;
+    @FXML private Button btnSupprimerCompte;
 
     private final AuthService authService = new AuthService();
-    private String cheminPhoto;
+    private String nouvellePhoto;
 
     @FXML
     private void initialize() {
-        lblMessage.setText("");
         Utilisateur u = Session.getUtilisateur();
         if (u == null) {
             return;
         }
-
-        txtNomComplet.setText(u.getNomComplet());
-        txtEmail.setText(u.getEmail());
-        txtTelephone.setText(u.getTelephone() != null ? u.getTelephone() : "");
-        txtVille.setText(u.getVille() != null ? u.getVille() : "");
-        cheminPhoto = u.getPhoto();
-        lblPhotoProfil.setText(cheminPhoto != null && !cheminPhoto.isBlank()
-                ? Paths.get(cheminPhoto).getFileName().toString()
-                : "Aucune photo");
-
-        boolean estClient = u.getRole() == Role.CLIENT;
-        blocAdresse.setVisible(estClient);
-        blocAdresse.setManaged(estClient);
-        blocSuppression.setVisible(estClient);
-        blocSuppression.setManaged(estClient);
-
-        if (u instanceof Client c) {
+        nouvellePhoto = u.getPhoto();
+        if (txtNomComplet != null) txtNomComplet.setText(u.getNomComplet());
+        if (txtTelephone != null) txtTelephone.setText(u.getTelephone());
+        if (txtVille != null) txtVille.setText(u.getVille());
+        if (txtAdresse != null && u instanceof Client c) {
             txtAdresse.setText(c.getAdresse() != null ? c.getAdresse() : "");
         }
+        if (btnSupprimerCompte != null) {
+            boolean estClient = u.getRole() == Role.CLIENT;
+            btnSupprimerCompte.setVisible(estClient);
+            btnSupprimerCompte.setManaged(estClient);
+        }
+        rafraichirAvatar();
     }
 
-    @FXML
-    private void choisirPhotoProfil() {
-        FileChooser chooser = new FileChooser();
-        chooser.setTitle("Choisir une photo de profil");
-        chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("Images", "*.png", "*.jpg", "*.jpeg"));
-        File fichier = chooser.showOpenDialog(SceneNavigator.getFenetrePrincipale());
-        if (fichier == null) {
-            return;
-        }
-        try {
-            String dossierBase = AppConfig.get("stockage.dossier", "uploads");
-            Path destinationDir = Paths.get(dossierBase, "photos");
-            Files.createDirectories(destinationDir);
-            String nomUnique = System.currentTimeMillis() + "_" + fichier.getName().replaceAll("\\s+", "_");
-            Path destination = destinationDir.resolve(nomUnique);
-            Files.copy(fichier.toPath(), destination, StandardCopyOption.REPLACE_EXISTING);
-            cheminPhoto = dossierBase + "/photos/" + nomUnique;
-            lblPhotoProfil.setText(nomUnique);
-        } catch (IOException | IllegalStateException e) {
-            AlertUtil.erreur("Impossible d'enregistrer la photo : " + e.getMessage());
+    private void rafraichirAvatar() {
+        Utilisateur u = Session.getUtilisateur();
+        if (avatarPreviewContainer != null && u != null) {
+            avatarPreviewContainer.getChildren().setAll(
+                    UiIcons.createAvatarNode(nouvellePhoto, u.getNomComplet(), 42));
         }
     }
 
     @FXML
-    private void enregistrerProfil() {
+    private void modifierPhoto() {
+        FileChooser fc = new FileChooser();
+        fc.setTitle("Choisir une nouvelle photo de profil");
+        fc.getExtensionFilters().add(new FileChooser.ExtensionFilter("Images", "*.png", "*.jpg", "*.jpeg"));
+        File f = fc.showOpenDialog(SceneNavigator.getPrimaryStage());
+        if (f != null) {
+            nouvellePhoto = FileStorageUtil.sauvegarderFichier(f, "photos");
+            rafraichirAvatar();
+        }
+    }
+
+    @FXML
+    private void enregistrer() {
+        if (lblFeedback != null) {
+            lblFeedback.setText("");
+        }
         Utilisateur u = Session.getUtilisateur();
         if (u == null) {
             return;
         }
         try {
-            authService.modifierProfil(
-                    u.getId(),
-                    txtNomComplet.getText(),
-                    txtTelephone.getText(),
-                    txtVille.getText(),
-                    txtAdresse.getText(),
-                    cheminPhoto);
-            afficherSucces("Informations personnelles mises à jour.");
+            Utilisateur misAJour;
+            if (u.getRole() == Role.CLIENT) {
+                misAJour = authService.modifierCompteClient(
+                        u.getId(),
+                        txtNomComplet.getText(),
+                        txtTelephone.getText(),
+                        txtVille.getText(),
+                        txtAdresse != null ? txtAdresse.getText() : "",
+                        nouvellePhoto
+                );
+            } else {
+                String ville = txtVille != null ? txtVille.getText() : u.getVille();
+                misAJour = authService.modifierCompteBase(
+                        u.getId(),
+                        txtNomComplet.getText(),
+                        txtTelephone.getText(),
+                        ville,
+                        nouvellePhoto
+                );
+            }
+
+            if (Validator.estNonVide(txtAncienMdp.getText()) || Validator.estNonVide(txtNouveauMdp.getText())) {
+                authService.changerMotDePasse(u.getId(), txtAncienMdp.getText(), txtNouveauMdp.getText());
+                txtAncienMdp.clear();
+                txtNouveauMdp.clear();
+            }
+
+            Session.connecter(misAJour);
+            SceneNavigator.rafraichirShellUtilisateur();
+            AlertUtil.succes("Vos paramètres ont été enregistrés.");
         } catch (IllegalArgumentException e) {
             AlertUtil.erreur(e.getMessage());
         } catch (DataAccessException e) {
@@ -120,39 +128,17 @@ public class ParametresController {
     }
 
     @FXML
-    private void changerMotDePasse() {
+    private void supprimerMonCompte() {
         Utilisateur u = Session.getUtilisateur();
-        if (u == null) {
+        if (u == null || u.getRole() != Role.CLIENT) {
+            return;
+        }
+        if (!AlertUtil.confirmer("Voulez-vous vraiment supprimer définitivement votre compte Client ? "
+                + "Toutes vos demandes et avis seront supprimés.")) {
             return;
         }
         try {
-            authService.changerMotDePasse(
-                    u.getId(),
-                    pwdAncien.getText(),
-                    pwdNouveau.getText(),
-                    pwdConfirmation.getText());
-            pwdAncien.clear();
-            pwdNouveau.clear();
-            pwdConfirmation.clear();
-            afficherSucces("Mot de passe modifié avec succès.");
-        } catch (IllegalArgumentException e) {
-            AlertUtil.erreur(e.getMessage());
-        } catch (DataAccessException e) {
-            AlertUtil.erreur(e);
-        }
-    }
-
-    @FXML
-    private void supprimerCompte() {
-        Utilisateur u = Session.getUtilisateur();
-        if (u == null) {
-            return;
-        }
-        if (!AlertUtil.confirmer("Voulez-vous vraiment supprimer définitivement votre compte client ?")) {
-            return;
-        }
-        try {
-            authService.supprimerCompteClient(u.getId(), pwdSuppression.getText());
+            authService.supprimerCompteClient(u.getId());
             AlertUtil.info("Votre compte a été supprimé.");
             SceneNavigator.allerVersConnexion();
         } catch (IllegalArgumentException e) {
@@ -160,10 +146,5 @@ public class ParametresController {
         } catch (DataAccessException e) {
             AlertUtil.erreur(e);
         }
-    }
-
-    private void afficherSucces(String message) {
-        lblMessage.setStyle("-fx-text-fill: #16A34A; -fx-font-weight: bold;");
-        lblMessage.setText(message);
     }
 }

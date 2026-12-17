@@ -4,50 +4,82 @@
 <?import javafx.scene.control.Button?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.PasswordField?>
+<?import javafx.scene.control.Separator?>
 <?import javafx.scene.control.TextField?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.StackPane?>
 <?import javafx.scene.layout.VBox?>
 
-<HBox prefHeight="620.0" prefWidth="980.0" xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1"
-      fx:controller="com.allotech.controller.ConnexionController">
+<StackPane prefHeight="760.0" prefWidth="1180.0" styleClass="auth-canvas"
+           xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1"
+           fx:controller="com.allotech.controller.ConnexionController">
+    <padding>
+        <Insets bottom="36.0" left="60.0" right="60.0" top="36.0" />
+    </padding>
 
-    <VBox alignment="CENTER_LEFT" prefWidth="420.0" spacing="18.0" styleClass="panneau-gauche-auth">
-        <padding>
-            <Insets bottom="40.0" left="40.0" right="40.0" top="40.0" />
-        </padding>
-        <Label styleClass="titre-marque" text="AlloTech" />
-        <Label styleClass="sous-titre-marque" text="Trouvez un artisan qualifié en un clic, ou développez votre activité de technicien près de chez vous." wrapText="true" />
-        <Region VBox.vgrow="ALWAYS" />
-        <Label style="-fx-text-fill: #B76EB8; -fx-font-size: 12px;" text="UN BESOIN, UN CLIC, UN EXPERT." />
-    </VBox>
-
-    <VBox alignment="CENTER" HBox.hgrow="ALWAYS" style="-fx-background-color: #FFFFFF;">
-        <padding>
-            <Insets bottom="40.0" left="60.0" right="60.0" top="40.0" />
-        </padding>
-        <VBox maxWidth="380.0" spacing="14.0">
-            <Label styleClass="titre-page" text="Connexion" />
-            <Label styleClass="texte-secondaire" text="Client · Technicien · Administrateur" />
-
-            <VBox spacing="6.0">
-                <Label text="Adresse e-mail" />
-                <TextField fx:id="txtEmail" promptText="exemple@allotech.ma" styleClass="champ-saisie" />
-            </VBox>
-
-            <VBox spacing="6.0">
-                <Label text="Mot de passe" />
-                <PasswordField fx:id="txtMotDePasse" promptText="Votre mot de passe" styleClass="champ-saisie" />
-            </VBox>
-
-            <Label fx:id="lblErreur" styleClass="message-erreur" wrapText="true" />
-
-            <Button maxWidth="Infinity" onAction="#seConnecter" styleClass="bouton-principal" text="Se connecter" />
-
-            <HBox alignment="CENTER" spacing="6.0">
-                <Label styleClass="texte-secondaire" text="Pas encore de compte ?" />
-                <Button onAction="#ouvrirInscription" styleClass="bouton-lien" text="Créer un compte" />
+    <HBox maxHeight="620.0" maxWidth="980.0" styleClass="auth-card-container">
+        <!-- Panneau gauche violet avec illustration Figma -->
+        <VBox prefWidth="470.0" spacing="12.0" styleClass="panneau-gauche-auth">
+            <padding>
+                <Insets bottom="32.0" left="36.0" right="36.0" top="34.0" />
+            </padding>
+            <Label styleClass="sous-titre-auth" wrapText="true"
+                   text="Trouvez un artisan qualifié en un clic, ou développez votre activité de technicien près de chez vous." />
+            <Region VBox.vgrow="ALWAYS" />
+            <StackPane fx:id="illustrationContainer" prefHeight="300.0" />
+            <Region VBox.vgrow="ALWAYS" />
+            <HBox alignment="BOTTOM_LEFT">
+                <VBox spacing="3.0" HBox.hgrow="ALWAYS">
+                    <Label styleClass="slogan-auth" text="LES BONS TALENTS. TOUT PRÈS." />
+                    <Label styleClass="slogan-auth" text="UN BESOIN, UN CLIC, UN EXPERT." />
+                </VBox>
+                <Label styleClass="titre-marque-auth" text="AlloTech" />
             </HBox>
         </VBox>
-    </VBox>
-</HBox>
+
+        <!-- Panneau droit formulaire de connexion -->
+        <VBox alignment="CENTER" HBox.hgrow="ALWAYS" style="-fx-background-color: #FFFFFF; -fx-background-radius: 0 24 24 0;">
+            <padding>
+                <Insets bottom="36.0" left="56.0" right="56.0" top="36.0" />
+            </padding>
+            <VBox alignment="CENTER" maxWidth="360.0" spacing="14.0">
+                <Label styleClass="titre-auth-form" text="Connexion" />
+                <Label style="-fx-font-weight: bold; -fx-font-size: 12.5px; -fx-text-fill: #24192C;"
+                       text="Client · Technicien · Administrateur" />
+                <Label styleClass="texte-secondaire" text="Une connexion commune pour tous les comptes." />
+
+                <VBox spacing="12.0" maxWidth="340.0">
+                    <HBox alignment="CENTER_LEFT" spacing="8.0" styleClass="champ-auth-box">
+                        <StackPane fx:id="iconMail" prefHeight="20.0" prefWidth="20.0" />
+                        <TextField fx:id="txtEmail" promptText="adresse mail" styleClass="champ-transparent" HBox.hgrow="ALWAYS" />
+                    </HBox>
+
+                    <HBox alignment="CENTER_LEFT" spacing="8.0" styleClass="champ-auth-box">
+                        <StackPane fx:id="iconLock" prefHeight="20.0" prefWidth="20.0" />
+                        <PasswordField fx:id="txtMotDePasse" promptText="mot de passe" styleClass="champ-transparent" HBox.hgrow="ALWAYS" />
+                        <TextField fx:id="txtMotDePasseVisible" managed="false" promptText="mot de passe" styleClass="champ-transparent" visible="false" HBox.hgrow="ALWAYS" />
+                        <Button fx:id="btnAfficherMdp" onAction="#basculerVisibiliteMdp" style="-fx-background-color: transparent; -fx-cursor: hand;" />
+                    </HBox>
+                </VBox>
+
+                <Button onAction="#motDePasseOublie" styleClass="bouton-lien" text="Mot de passe oublié ?" />
+
+                <Label fx:id="lblErreur" styleClass="message-erreur" wrapText="true" />
+
+                <Button maxWidth="320.0" onAction="#seConnecter" styleClass="bouton-principal" text="Se connecter" />
+
+                <HBox alignment="CENTER" maxWidth="320.0" spacing="12.0">
+                    <Separator HBox.hgrow="ALWAYS" />
+                    <Label styleClass="texte-secondaire" text="Ou" />
+                    <Separator HBox.hgrow="ALWAYS" />
+                </HBox>
+
+                <Button maxWidth="320.0" onAction="#ouvrirInscription" styleClass="bouton-principal" text="Créer un nouveau compte" />
+
+                <Label styleClass="texte-secondaire" style="-fx-font-size: 11px;"
+                       text="Accès automatique selon le rôle et le statut du compte." />
+            </VBox>
+        </VBox>
+    </HBox>
+</StackPane>

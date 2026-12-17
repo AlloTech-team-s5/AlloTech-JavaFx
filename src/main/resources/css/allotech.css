@@ -1,32 +1,116 @@
+/* =====================================================================
+   AlloTech - Charte Graphique Figma (JavaFX CSS)
+   Palette : #F4F4F6, #FFFFFF, #F6D5F7, #B76EB8, #4A1D4A, #351C4D
+   ===================================================================== */
+
 .root {
-    -fx-font-family: "Poppins", "Segoe UI", "Arial", sans-serif;
+    -fx-font-family: "Segoe UI", "Poppins", "Arial", sans-serif;
     -fx-background-color: #F4F4F6;
     -fx-text-fill: #24192C;
 }
 
-.panneau-gauche-auth {
-    -fx-background-color: linear-gradient(to bottom right, #351C4D, #4A1D4A);
+/* ---------- Ecrans Authentification ---------- */
+.auth-canvas {
+    -fx-background-color: #EDECF2;
 }
 
-.titre-marque {
-    -fx-font-size: 32px;
+.auth-card-container {
+    -fx-background-color: #FFFFFF;
+    -fx-background-radius: 24px;
+    -fx-effect: dropshadow(gaussian, rgba(53, 28, 77, 0.14), 32, 0, 0, 10);
+}
+
+.panneau-gauche-auth {
+    -fx-background-color: linear-gradient(to bottom right, #351C4D, #4A1D4A);
+    -fx-background-radius: 24px 0 0 24px;
+}
+
+.panneau-droite-auth {
+    -fx-background-color: linear-gradient(to bottom right, #351C4D, #4A1D4A);
+    -fx-background-radius: 0 24px 24px 0;
+}
+
+.titre-marque-auth {
+    -fx-font-size: 26px;
     -fx-font-weight: bold;
     -fx-text-fill: #FFFFFF;
 }
 
-.sous-titre-marque {
+.sous-titre-auth {
     -fx-font-size: 14px;
-    -fx-text-fill: #F6D5F7;
+    -fx-font-weight: bold;
+    -fx-text-fill: #FFFFFF;
 }
 
-.carte {
+.slogan-auth {
+    -fx-font-size: 10px;
+    -fx-text-fill: #E6CCE8;
+}
+
+.titre-auth-form {
+    -fx-font-size: 28px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #351C4D;
+}
+
+/* ---------- Barre laterale (Sidebar) ---------- */
+.sidebar {
     -fx-background-color: #FFFFFF;
-    -fx-background-radius: 14px;
-    -fx-border-color: #E5E5E5;
-    -fx-border-radius: 14px;
-    -fx-effect: dropshadow(gaussian, rgba(53, 28, 77, 0.08), 16, 0, 0, 4);
+    -fx-border-color: transparent #ECEBEF transparent transparent;
+    -fx-border-width: 0 1 0 0;
 }
 
+.sidebar-logo {
+    -fx-font-size: 24px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #111111;
+}
+
+.sidebar-role {
+    -fx-font-size: 10px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #7B7485;
+}
+
+.nav-item {
+    -fx-background-color: transparent;
+    -fx-text-fill: #24192C;
+    -fx-font-size: 13px;
+    -fx-font-weight: normal;
+    -fx-background-radius: 14px;
+    -fx-padding: 11px 14px;
+    -fx-alignment: CENTER_LEFT;
+    -fx-graphic-text-gap: 10px;
+    -fx-cursor: hand;
+}
+
+.nav-item:hover {
+    -fx-background-color: #F6EEF8;
+}
+
+.nav-item-actif {
+    -fx-background-color: #4A1D4A;
+    -fx-text-fill: #FFFFFF;
+    -fx-font-weight: bold;
+}
+
+.nav-item-actif:hover {
+    -fx-background-color: #351C4D;
+}
+
+.carte-support {
+    -fx-background-color: #F7F1FA;
+    -fx-background-radius: 14px;
+    -fx-padding: 12px 14px;
+}
+
+.barre-utilisateur {
+    -fx-background-color: #E2E2E6;
+    -fx-background-radius: 12px;
+    -fx-padding: 8px 10px;
+}
+
+/* ---------- En-tetes et Cartes ---------- */
 .titre-page {
     -fx-font-size: 24px;
     -fx-font-weight: bold;
@@ -40,50 +124,160 @@
 }
 
 .texte-secondaire {
-    -fx-font-size: 13px;
+    -fx-font-size: 12px;
     -fx-text-fill: #6B6472;
 }
 
+.carte {
+    -fx-background-color: #FFFFFF;
+    -fx-background-radius: 20px;
+    -fx-effect: dropshadow(gaussian, rgba(53, 28, 77, 0.06), 18, 0, 0, 4);
+}
+
+.carte-violette {
+    -fx-background-color: linear-gradient(to bottom right, #351C4D, #4A1D4A);
+    -fx-background-radius: 20px;
+    -fx-effect: dropshadow(gaussian, rgba(53, 28, 77, 0.14), 18, 0, 0, 4);
+}
+
+.carte-grise {
+    -fx-background-color: #DFDFE4;
+    -fx-background-radius: 16px;
+}
+
+.carte-claire {
+    -fx-background-color: #FAF6FC;
+    -fx-background-radius: 16px;
+    -fx-border-color: #EEDCF2;
+    -fx-border-radius: 16px;
+}
+
+.carte-jour {
+    -fx-background-color: #F6D5F7;
+    -fx-background-radius: 14px;
+    -fx-padding: 10px 12px;
+}
+
+.carte-jour-inactif {
+    -fx-background-color: #ECECEE;
+    -fx-background-radius: 14px;
+    -fx-padding: 10px 12px;
+}
+
+/* ---------- Champs de saisie pilules ---------- */
+.champ-pilule, .combo-pilule {
+    -fx-background-color: #E8E8EC;
+    -fx-background-radius: 20px;
+    -fx-border-color: transparent;
+    -fx-border-radius: 20px;
+    -fx-padding: 9px 16px;
+    -fx-font-size: 13px;
+    -fx-text-fill: #24192C;
+}
+
+.champ-pilule:focused {
+    -fx-background-color: #FFFFFF;
+    -fx-border-color: #B76EB8;
+    -fx-border-width: 1.5px;
+}
+
 .champ-saisie {
-    -fx-background-color: #F8F6FA;
-    -fx-border-color: #D8CEDE;
-    -fx-border-radius: 8px;
-    -fx-background-radius: 8px;
-    -fx-padding: 9px 12px;
+    -fx-background-color: #FFFFFF;
+    -fx-background-radius: 14px;
+    -fx-border-color: #DFDCE4;
+    -fx-border-radius: 14px;
+    -fx-padding: 8px 12px;
     -fx-font-size: 13px;
 }
 
 .champ-saisie:focused {
     -fx-border-color: #4A1D4A;
-    -fx-background-color: #FFFFFF;
 }
 
+.zone-texte-pilule {
+    -fx-background-color: #E8E8EC;
+    -fx-background-radius: 16px;
+    -fx-padding: 8px;
+    -fx-font-size: 13px;
+}
+
+.zone-texte-pilule .content {
+    -fx-background-color: #E8E8EC;
+    -fx-background-radius: 14px;
+}
+
+.champ-auth-box {
+    -fx-background-color: #E8E8EC;
+    -fx-background-radius: 22px;
+    -fx-padding: 4px 14px;
+}
+
+.champ-transparent {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+    -fx-padding: 6px 8px;
+    -fx-font-size: 13px;
+}
+
+/* ---------- Boutons ---------- */
 .bouton-principal {
-    -fx-background-color: #4A1D4A;
+    -fx-background-color: #351C4D;
     -fx-text-fill: #FFFFFF;
     -fx-font-weight: bold;
     -fx-font-size: 13px;
-    -fx-background-radius: 8px;
-    -fx-padding: 10px 18px;
+    -fx-background-radius: 22px;
+    -fx-padding: 10px 20px;
     -fx-cursor: hand;
 }
 
 .bouton-principal:hover {
-    -fx-background-color: #351C4D;
+    -fx-background-color: #4A1D4A;
 }
 
 .bouton-secondaire {
     -fx-background-color: #F6D5F7;
     -fx-text-fill: #351C4D;
     -fx-font-weight: bold;
-    -fx-font-size: 13px;
-    -fx-background-radius: 8px;
-    -fx-padding: 9px 16px;
+    -fx-font-size: 12.5px;
+    -fx-background-radius: 22px;
+    -fx-padding: 9px 18px;
     -fx-cursor: hand;
 }
 
 .bouton-secondaire:hover {
-    -fx-background-color: #EBC0ED;
+    -fx-background-color: #EBC0EE;
+}
+
+.bouton-contour {
+    -fx-background-color: #FFFFFF;
+    -fx-text-fill: #351C4D;
+    -fx-font-weight: bold;
+    -fx-font-size: 12.5px;
+    -fx-border-color: #351C4D;
+    -fx-border-radius: 22px;
+    -fx-background-radius: 22px;
+    -fx-padding: 8px 18px;
+    -fx-cursor: hand;
+}
+
+.bouton-contour:hover {
+    -fx-background-color: #F7F1FA;
+}
+
+.bouton-contour-rouge {
+    -fx-background-color: #FFFFFF;
+    -fx-text-fill: #B91C1C;
+    -fx-font-weight: bold;
+    -fx-font-size: 12px;
+    -fx-border-color: #B91C1C;
+    -fx-border-radius: 22px;
+    -fx-background-radius: 22px;
+    -fx-padding: 8px 16px;
+    -fx-cursor: hand;
+}
+
+.bouton-contour-rouge:hover {
+    -fx-background-color: #FEF2F2;
 }
 
 .bouton-danger {
@@ -91,100 +285,195 @@
     -fx-text-fill: #FFFFFF;
     -fx-font-weight: bold;
     -fx-font-size: 13px;
-    -fx-background-radius: 8px;
-    -fx-padding: 9px 16px;
+    -fx-background-radius: 22px;
+    -fx-padding: 10px 20px;
     -fx-cursor: hand;
+}
+
+.bouton-danger:hover {
+    -fx-background-color: #991B1B;
+}
+
+.bouton-succes {
+    -fx-background-color: #D1FAE5;
+    -fx-text-fill: #065F46;
+    -fx-font-weight: bold;
+    -fx-font-size: 12.5px;
+    -fx-background-radius: 22px;
+    -fx-padding: 8px 18px;
+    -fx-cursor: hand;
+}
+
+.bouton-avertissement {
+    -fx-background-color: #FEF3C7;
+    -fx-text-fill: #92400E;
+    -fx-font-weight: bold;
+    -fx-font-size: 12.5px;
+    -fx-background-radius: 22px;
+    -fx-padding: 8px 18px;
+    -fx-cursor: hand;
+}
+
+.bouton-notif {
+    -fx-background-color: #FFFFFF;
+    -fx-text-fill: #351C4D;
+    -fx-font-weight: bold;
+    -fx-font-size: 12px;
+    -fx-background-radius: 22px;
+    -fx-padding: 8px 16px;
+    -fx-cursor: hand;
+    -fx-effect: dropshadow(gaussian, rgba(53, 28, 77, 0.08), 10, 0, 0, 2);
 }
 
 .bouton-lien {
     -fx-background-color: transparent;
-    -fx-text-fill: #4A1D4A;
+    -fx-text-fill: #351C4D;
     -fx-font-weight: bold;
-    -fx-underline: true;
+    -fx-font-size: 12px;
     -fx-cursor: hand;
 }
 
-.toggle-role {
-    -fx-background-color: #F4F4F6;
-    -fx-text-fill: #351C4D;
+.bouton-lien:hover {
+    -fx-underline: true;
+}
+
+.segment-actif {
+    -fx-background-color: #351C4D;
+    -fx-text-fill: #FFFFFF;
     -fx-font-weight: bold;
-    -fx-background-radius: 8px;
+    -fx-font-size: 12.5px;
+    -fx-background-radius: 20px;
     -fx-padding: 8px 20px;
     -fx-cursor: hand;
 }
 
-.toggle-role:selected {
-    -fx-background-color: #4A1D4A;
-    -fx-text-fill: #FFFFFF;
+.segment-inactif {
+    -fx-background-color: #FFFFFF;
+    -fx-text-fill: #351C4D;
+    -fx-font-weight: bold;
+    -fx-font-size: 12.5px;
+    -fx-background-radius: 20px;
+    -fx-padding: 8px 20px;
+    -fx-cursor: hand;
 }
 
+/* ---------- Badges de statut ---------- */
+.badge-vert {
+    -fx-background-color: #D1FAE5;
+    -fx-text-fill: #065F46;
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-background-radius: 14px;
+    -fx-padding: 4px 12px;
+}
+
+.badge-ambre {
+    -fx-background-color: #FEF3C7;
+    -fx-text-fill: #B45309;
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-background-radius: 14px;
+    -fx-padding: 4px 12px;
+}
+
+.badge-violet {
+    -fx-background-color: #F6D5F7;
+    -fx-text-fill: #351C4D;
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-background-radius: 14px;
+    -fx-padding: 4px 12px;
+}
+
+.badge-rouge {
+    -fx-background-color: #B91C1C;
+    -fx-text-fill: #FFFFFF;
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-background-radius: 14px;
+    -fx-padding: 4px 12px;
+}
+
+.badge-neutre {
+    -fx-background-color: #FFFFFF;
+    -fx-text-fill: #4A4453;
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-background-radius: 14px;
+    -fx-padding: 4px 12px;
+    -fx-border-color: #E2DFE7;
+    -fx-border-radius: 14px;
+}
+
+.badge-compteur-notif {
+    -fx-background-color: #B91C1C;
+    -fx-text-fill: #FFFFFF;
+    -fx-font-size: 10px;
+    -fx-font-weight: bold;
+    -fx-background-radius: 10px;
+    -fx-padding: 1px 6px;
+}
+
+/* ---------- Messagerie & Offres ---------- */
+.chat-header {
+    -fx-background-color: #351C4D;
+    -fx-background-radius: 18px 18px 0 0;
+    -fx-padding: 14px 18px;
+}
+
+.bulle-moi {
+    -fx-background-color: #F6D5F7;
+    -fx-background-radius: 16px;
+    -fx-padding: 10px 14px;
+}
+
+.bulle-autre {
+    -fx-background-color: #ECECEE;
+    -fx-background-radius: 16px;
+    -fx-padding: 10px 14px;
+}
+
+.bandeau-prix-verrouille {
+    -fx-background-color: #F6D5F7;
+    -fx-background-radius: 14px;
+    -fx-padding: 10px 16px;
+}
+
+.carte-offre {
+    -fx-background-color: #F6D5F7;
+    -fx-background-radius: 16px;
+    -fx-padding: 14px 16px;
+}
+
+.entete-tableau-violet {
+    -fx-background-color: #351C4D;
+    -fx-background-radius: 12px;
+    -fx-padding: 10px 16px;
+}
+
+/* ---------- Messages & Scroll ---------- */
 .message-erreur {
     -fx-text-fill: #B91C1C;
     -fx-font-size: 12px;
     -fx-font-weight: bold;
 }
 
-.badge-statut {
-    -fx-padding: 4px 12px;
-    -fx-background-radius: 999px;
-    -fx-font-size: 11px;
-    -fx-font-weight: bold;
-    -fx-text-fill: #FFFFFF;
-}
-
-.badge-approuve {
-    -fx-background-color: #16A34A;
-}
-
-.badge-attente {
-    -fx-background-color: #EA580C;
-}
-
-.badge-refuse {
-    -fx-background-color: #B91C1C;
-}
-
-.encadre-motif {
-    -fx-background-color: #FEF2F2;
-    -fx-border-color: #FCA5A5;
-    -fx-border-radius: 10px;
-    -fx-background-radius: 10px;
-    -fx-padding: 12px 16px;
-}
-
-.sidebar {
-    -fx-background-color: #351C4D;
-    -fx-padding: 22px 16px;
-}
-
-.sidebar-titre {
-    -fx-font-size: 22px;
-    -fx-font-weight: bold;
-    -fx-text-fill: #FFFFFF;
-}
-
-.sidebar-sous-titre {
-    -fx-font-size: 11px;
-    -fx-text-fill: #F6D5F7;
-}
-
-.bouton-menu {
+.scroll-transparent {
     -fx-background-color: transparent;
-    -fx-text-fill: #F4F4F6;
-    -fx-alignment: CENTER_LEFT;
-    -fx-padding: 10px 14px;
-    -fx-background-radius: 8px;
-    -fx-font-size: 13px;
-    -fx-cursor: hand;
+    -fx-background: transparent;
 }
 
-.bouton-menu:hover {
-    -fx-background-color: #4A1D4A;
+.scroll-transparent > .viewport {
+    -fx-background-color: transparent;
 }
 
-.entete-shell {
-    -fx-background-color: #FFFFFF;
-    -fx-border-color: #E5E5E5;
-    -fx-border-width: 0 0 1 0;
-    -fx-padding: 14px 24px;
-}
+/* ---------- Graphiques JavaFX (Palette violette) ---------- */
+.default-color0.chart-bar { -fx-bar-fill: #351C4D; }
+.default-color1.chart-bar { -fx-bar-fill: #B76EB8; }
+.default-color2.chart-bar { -fx-bar-fill: #F6D5F7; }
+
+.default-color0.chart-pie { -fx-pie-color: #351C4D; }
+.default-color1.chart-pie { -fx-pie-color: #B76EB8; }
+.default-color2.chart-pie { -fx-pie-color: #F6D5F7; }
+.default-color3.chart-pie { -fx-pie-color: #4A1D4A; }
+.default-color4.chart-pie { -fx-pie-color: #10B981; }

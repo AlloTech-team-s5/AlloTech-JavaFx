@@ -1,123 +1,137 @@
 package com.allotech.controller;
 
 import com.allotech.model.Categorie;
+import com.allotech.model.Client;
+import com.allotech.model.Technicien;
 import com.allotech.service.AuthService;
 import com.allotech.service.CategorieService;
 import com.allotech.util.AlertUtil;
-import com.allotech.util.AppConfig;
 import com.allotech.util.DataAccessException;
+import com.allotech.util.FileStorageUtil;
+import com.allotech.util.UiIcons;
+import javafx.collections.FXCollections;
 import javafx.fxml.FXML;
+import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
-import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
-import javafx.scene.control.ToggleButton;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.stage.FileChooser;
 
 import java.io.File;
-import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
-import java.nio.file.StandardCopyOption;
 
 /**
- * Controleur de l'ecran d'inscription (Client ou Technicien, RF2 et RF3).
+ * Controleur de l'ecran d'inscription Client / Technicien (Figma 02A & 02B).
  */
 public class InscriptionController {
 
-    @FXML private ToggleButton btnRoleClient;
-    @FXML private ToggleButton btnRoleTechnicien;
-
+    @FXML private StackPane illustrationContainer;
+    @FXML private Button btnTabClient;
+    @FXML private Button btnTabTechnicien;
     @FXML private TextField txtNomComplet;
     @FXML private TextField txtEmail;
     @FXML private TextField txtTelephone;
     @FXML private TextField txtVille;
     @FXML private PasswordField txtMotDePasse;
-    @FXML private PasswordField txtConfirmation;
 
-    @FXML private VBox blocClient;
+    // Champs specifiques Client
+    @FXML private VBox boxClient;
     @FXML private TextField txtAdresse;
 
-    @FXML private VBox blocTechnicien;
+    // Champs specifiques Technicien
+    @FXML private VBox boxTechnicien;
     @FXML private ComboBox<Categorie> cmbCategorie;
+    @FXML private TextField txtExperience;
     @FXML private TextField txtCin;
-    @FXML private TextArea txtExperience;
-    @FXML private Label lblPhotoCin;
-    @FXML private Label lblCv;
-    @FXML private Label lblPhotoProfil;
+    @FXML private HBox boxUploads;
+    @FXML private Button btnUploadCv;
+    @FXML private Button btnUploadPhoto;
+    @FXML private Button btnUploadCin;
+    @FXML private Label lblNoteCin;
 
     @FXML private Label lblErreur;
+    @FXML private Button btnValider;
 
     private final AuthService authService = new AuthService();
     private final CategorieService categorieService = new CategorieService();
 
-    private String cheminPhotoCin;
+    private boolean modeTechnicien = true;
     private String cheminCv;
-    private String cheminPhotoProfil;
+    private String cheminPhoto;
+    private String cheminCin;
 
     @FXML
     private void initialize() {
-        lblErreur.setText("");
+        if (illustrationContainer != null) {
+            illustrationContainer.getChildren().setAll(UiIcons.createAuthIllustration());
+        }
         try {
-            cmbCategorie.getItems().setAll(categorieService.listerActives());
+            cmbCategorie.setItems(FXCollections.observableArrayList(categorieService.listerActives()));
         } catch (DataAccessException e) {
             lblErreur.setText(e.getUserMessage());
         }
-        selectionnerClient();
+        activerModeTechnicien();
     }
 
     @FXML
-    private void selectionnerClient() {
-        btnRoleClient.setSelected(true);
-        btnRoleTechnicien.setSelected(false);
-        blocClient.setVisible(true);
-        blocClient.setManaged(true);
-        blocTechnicien.setVisible(false);
-        blocTechnicien.setManaged(false);
+    private void activerModeClient() {
+        modeTechnicien = false;
+        btnTabClient.getStyleClass().remove("segment-inactif");
+        btnTabClient.getStyleClass().add("segment-actif");
+        btnTabTechnicien.getStyleClass().remove("segment-actif");
+        btnTabTechnicien.getStyleClass().add("segment-inactif");
+
+        boxClient.setVisible(true);
+        boxClient.setManaged(true);
+        boxTechnicien.setVisible(false);
+        boxTechnicien.setManaged(false);
+        btnValider.setText("Créer mon compte Client");
         lblErreur.setText("");
     }
 
     @FXML
-    private void selectionnerTechnicien() {
-        btnRoleClient.setSelected(false);
-        btnRoleTechnicien.setSelected(true);
-        blocClient.setVisible(false);
-        blocClient.setManaged(false);
-        blocTechnicien.setVisible(true);
-        blocTechnicien.setManaged(true);
-        lblErreur.setText("");
-    }
+    private void activerModeTechnicien() {
+        modeTechnicien = true;
+        btnTabTechnicien.getStyleClass().remove("segment-inactif");
+        btnTabTechnicien.getStyleClass().add("segment-actif");
+        btnTabClient.getStyleClass().remove("segment-actif");
+        btnTabClient.getStyleClass().add("segment-inactif");
 
-    @FXML
-    private void choisirPhotoCin() {
-        String copie = choisirEtCopierFichier("Sélectionner la photo de la CIN", "cin",
-                "Images", "*.png", "*.jpg", "*.jpeg");
-        if (copie != null) {
-            cheminPhotoCin = copie;
-            lblPhotoCin.setText(Paths.get(copie).getFileName().toString());
-        }
+        boxClient.setVisible(false);
+        boxClient.setManaged(false);
+        boxTechnicien.setVisible(true);
+        boxTechnicien.setManaged(true);
+        btnValider.setText("Créer mon dossier Technicien");
+        lblErreur.setText("");
     }
 
     @FXML
     private void choisirCv() {
-        String copie = choisirEtCopierFichier("Sélectionner votre CV", "cv",
-                "Documents PDF / Images", "*.pdf", "*.png", "*.jpg", "*.jpeg");
-        if (copie != null) {
-            cheminCv = copie;
-            lblCv.setText(Paths.get(copie).getFileName().toString());
+        File f = choisirFichier("Sélectionner votre CV", "Documents", "*.pdf", "*.doc", "*.docx", "*.png", "*.jpg");
+        if (f != null) {
+            cheminCv = FileStorageUtil.sauvegarderFichier(f, "cv");
+            btnUploadCv.setText("CV ✓");
         }
     }
 
     @FXML
-    private void choisirPhotoProfil() {
-        String copie = choisirEtCopierFichier("Sélectionner une photo de profil", "photos",
-                "Images", "*.png", "*.jpg", "*.jpeg");
-        if (copie != null) {
-            cheminPhotoProfil = copie;
-            lblPhotoProfil.setText(Paths.get(copie).getFileName().toString());
+    private void choisirPhoto() {
+        File f = choisirFichier("Sélectionner votre photo de profil", "Images", "*.png", "*.jpg", "*.jpeg");
+        if (f != null) {
+            cheminPhoto = FileStorageUtil.sauvegarderFichier(f, "photos");
+            btnUploadPhoto.setText("Photo ✓");
+        }
+    }
+
+    @FXML
+    private void choisirCin() {
+        File f = choisirFichier("Sélectionner la photo de la CIN", "Images / PDF", "*.png", "*.jpg", "*.jpeg", "*.pdf");
+        if (f != null) {
+            cheminCin = FileStorageUtil.sauvegarderFichier(f, "cin");
+            btnUploadCin.setText("CIN ✓");
         }
     }
 
@@ -125,35 +139,37 @@ public class InscriptionController {
     private void creerCompte() {
         lblErreur.setText("");
         try {
-            if (btnRoleClient.isSelected()) {
-                authService.inscrireClient(
+            if (!modeTechnicien) {
+                Client c = authService.inscrireClient(
                         txtNomComplet.getText(),
                         txtEmail.getText(),
                         txtTelephone.getText(),
                         txtVille.getText(),
                         txtAdresse.getText(),
                         txtMotDePasse.getText(),
-                        txtConfirmation.getText());
-                AlertUtil.succes("Votre compte client a été créé. Vous pouvez maintenant vous connecter.");
+                        cheminPhoto
+                );
+                AlertUtil.succes("Compte client créé avec succès ! Bienvenue " + c.getNomComplet() + ".");
+                SceneNavigator.redirigerApresConnexion(c);
             } else {
-                Categorie cat = cmbCategorie.getValue();
-                int categorieId = cat != null ? cat.getId() : 0;
-                authService.inscrireTechnicien(
+                Categorie cat = cmbCategorie.getSelectionModel().getSelectedItem();
+                int catId = cat != null ? cat.getId() : 0;
+                Technicien t = authService.inscrireTechnicien(
                         txtNomComplet.getText(),
                         txtEmail.getText(),
                         txtTelephone.getText(),
                         txtVille.getText(),
-                        categorieId,
-                        txtCin.getText(),
-                        cheminPhotoCin,
-                        cheminCv,
-                        cheminPhotoProfil,
+                        catId,
                         txtExperience.getText(),
-                        txtMotDePasse.getText(),
-                        txtConfirmation.getText());
-                AlertUtil.succes("Votre dossier technicien a été envoyé. Il est en attente de validation par l'administrateur.");
+                        txtCin.getText(),
+                        cheminCin,
+                        cheminCv,
+                        cheminPhoto,
+                        txtMotDePasse.getText()
+                );
+                AlertUtil.succes("Dossier technicien déposé !\nVotre compte est en attente de vérification par l'administrateur.");
+                SceneNavigator.redirigerApresConnexion(t);
             }
-            SceneNavigator.allerVersConnexion();
         } catch (IllegalArgumentException e) {
             lblErreur.setText(e.getMessage());
         } catch (DataAccessException e) {
@@ -166,25 +182,10 @@ public class InscriptionController {
         SceneNavigator.allerVersConnexion();
     }
 
-    private String choisirEtCopierFichier(String titre, String sousDossier, String descFiltre, String... extensions) {
-        FileChooser chooser = new FileChooser();
-        chooser.setTitle(titre);
-        chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter(descFiltre, extensions));
-        File fichier = chooser.showOpenDialog(SceneNavigator.getFenetrePrincipale());
-        if (fichier == null) {
-            return null;
-        }
-        try {
-            String dossierBase = AppConfig.get("stockage.dossier", "uploads");
-            Path destinationDir = Paths.get(dossierBase, sousDossier);
-            Files.createDirectories(destinationDir);
-            String nomUnique = System.currentTimeMillis() + "_" + fichier.getName().replaceAll("\\s+", "_");
-            Path destination = destinationDir.resolve(nomUnique);
-            Files.copy(fichier.toPath(), destination, StandardCopyOption.REPLACE_EXISTING);
-            return dossierBase + "/" + sousDossier + "/" + nomUnique;
-        } catch (IOException | IllegalStateException e) {
-            AlertUtil.erreur("Impossible d'enregistrer le fichier : " + e.getMessage());
-            return null;
-        }
+    private File choisirFichier(String titre, String desc, String... exts) {
+        FileChooser fc = new FileChooser();
+        fc.setTitle(titre);
+        fc.getExtensionFilters().add(new FileChooser.ExtensionFilter(desc, exts));
+        return fc.showOpenDialog(SceneNavigator.getPrimaryStage());
     }
 }
