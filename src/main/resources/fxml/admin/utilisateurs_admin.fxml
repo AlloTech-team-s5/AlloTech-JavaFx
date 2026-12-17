@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.VBox?>
+
+<VBox spacing="14.0" xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="com.allotech.controller.UtilisateursAdminController">
+
+    <VBox spacing="3.0">
+        <Label styleClass="titre-page" text="Utilisateurs" />
+        <Label styleClass="texte-secondaire" text="Suspension réversible, réactivation et suppression de comptes." />
+    </VBox>
+
+    <VBox spacing="14.0" styleClass="carte" VBox.vgrow="ALWAYS">
+        <padding><Insets bottom="22.0" left="22.0" right="22.0" top="22.0" /></padding>
+        <Label styleClass="titre-carte" text="Gestion des Utilisateurs" />
+        <Label styleClass="texte-secondaire" text="La suspension est réversible : utilisez « Réactiver »" />
+
+        <TextField fx:id="txtRecherche" promptText="Rechercher par nom, e-mail ou identifiant..." styleClass="champ-pilule" />
+
+        <HBox spacing="10.0">
+            <Button fx:id="btnTous" maxWidth="Infinity" onAction="#filtrerTous" styleClass="segment-actif" text="Tous" HBox.hgrow="ALWAYS" />
+            <Button fx:id="btnClients" maxWidth="Infinity" onAction="#filtrerClients" styleClass="segment-inactif" text="Client" HBox.hgrow="ALWAYS" />
+            <Button fx:id="btnTechniciens" maxWidth="Infinity" onAction="#filtrerTechniciens" styleClass="segment-inactif" text="Technicien" HBox.hgrow="ALWAYS" />
+        </HBox>
+
+        <HBox styleClass="entete-tableau-violet">
+            <Label style="-fx-text-fill: #FFFFFF; -fx-font-weight: bold; -fx-font-size: 12px;" text="Compte / Rôle" />
+            <Region HBox.hgrow="ALWAYS" />
+            <Label prefWidth="170.0" style="-fx-text-fill: #FFFFFF; -fx-font-weight: bold; -fx-font-size: 12px;" text="Statut du compte" />
+        </HBox>
+
+        <ScrollPane fitToWidth="true" hbarPolicy="NEVER" styleClass="scroll-transparent" VBox.vgrow="ALWAYS">
+            <VBox fx:id="listeUsersBox" spacing="12.0" />
+        </ScrollPane>
+    </VBox>
+</VBox>

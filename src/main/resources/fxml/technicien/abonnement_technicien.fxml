@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.VBox?>
+
+<ScrollPane fitToWidth="true" hbarPolicy="NEVER" styleClass="scroll-transparent"
+            xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="com.allotech.controller.AbonnementTechnicienController">
+    <VBox spacing="16.0">
+        <VBox spacing="3.0">
+            <Label styleClass="titre-page" text="Mon abonnement" />
+            <Label styleClass="texte-secondaire" text="Développez votre activité avec l'offre qui vous ressemble." />
+        </VBox>
+
+        <!-- Bandeau essai / abonnement actuel (Figma 07) -->
+        <HBox alignment="CENTER_LEFT" style="-fx-background-color: #F6D5F7; -fx-border-color: #351C4D; -fx-border-radius: 16px; -fx-background-radius: 16px; -fx-padding: 14px 20px;">
+            <Label fx:id="lblStatutBanner" style="-fx-font-weight: bold; -fx-font-size: 13px; -fx-text-fill: #351C4D;" wrapText="true" />
+        </HBox>
+
+        <HBox alignment="CENTER_LEFT">
+            <Label style="-fx-font-weight: bold; -fx-font-size: 13px; -fx-text-fill: #24192C;"
+                   text="Deux éditions, un même engagement de qualité." HBox.hgrow="ALWAYS" maxWidth="Infinity" />
+            <Label styleClass="texte-secondaire" text="Simulation de paiement local" />
+        </HBox>
+
+        <!-- Cartes dynamiques des plans -->
+        <HBox fx:id="plansContainer" spacing="22.0" />
+
+        <Label alignment="CENTER" maxWidth="Infinity" styleClass="texte-secondaire"
+               text="✓  Simulation uniquement · Aucun débit réel" />
+    </VBox>
+</ScrollPane>

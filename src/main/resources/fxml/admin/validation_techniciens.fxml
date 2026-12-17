@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.control.TextArea?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+
+<VBox spacing="14.0" xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="com.allotech.controller.ValidationTechniciensController">
+
+    <VBox spacing="3.0">
+        <Label styleClass="titre-page" text="Techniciens à valider" />
+        <Label styleClass="texte-secondaire" text="Examen des dossiers (CV, photo et CIN) · Motifs de refus obligatoires." />
+    </VBox>
+
+    <VBox spacing="16.0" styleClass="carte" VBox.vgrow="ALWAYS">
+        <padding><Insets bottom="22.0" left="22.0" right="22.0" top="22.0" /></padding>
+        <Label styleClass="titre-carte" text="Détail du Dossier Technicien à Valider" />
+
+        <HBox spacing="22.0" VBox.vgrow="ALWAYS">
+            <!-- Liste gauche des dossiers en attente -->
+            <ScrollPane fitToWidth="true" hbarPolicy="NEVER" maxWidth="300.0" minWidth="260.0" prefWidth="280.0"
+                        styleClass="scroll-transparent">
+                <VBox fx:id="listeDossiersBox" spacing="10.0" />
+            </ScrollPane>
+
+            <!-- Detail droite -->
+            <VBox spacing="14.0" HBox.hgrow="ALWAYS">
+                <HBox alignment="CENTER_LEFT" spacing="14.0">
+                    <StackPane fx:id="avatarDetailContainer" prefHeight="54.0" prefWidth="54.0" />
+                    <VBox spacing="3.0" HBox.hgrow="ALWAYS">
+                        <Label fx:id="lblNomDetail" style="-fx-font-size: 18px; -fx-font-weight: bold; -fx-text-fill: #351C4D;" />
+                        <Label fx:id="lblContactDetail" styleClass="texte-secondaire" />
+                        <Label fx:id="lblMetaDetail" style="-fx-font-weight: bold; -fx-font-size: 12px;" />
+                    </VBox>
+                    <VBox alignment="CENTER_RIGHT" spacing="8.0">
+                        <Button fx:id="btnTelechargerCv" onAction="#consulterCv" styleClass="bouton-secondaire" text="Télécharger CV" />
+                        <Label fx:id="lblSoumission" style="-fx-background-color: #E8E8EC; -fx-background-radius: 14px; -fx-padding: 5px 14px; -fx-font-weight: bold; -fx-font-size: 11.5px;" />
+                    </VBox>
+                </HBox>
+
+                <HBox spacing="16.0">
+                    <VBox spacing="8.0" HBox.hgrow="ALWAYS">
+                        <Label styleClass="texte-secondaire" text="Aperçu CIN Recto / Verso · Admin uniquement" />
+                        <HBox spacing="12.0">
+                            <VBox spacing="6.0" style="-fx-border-color: #E2DFE7; -fx-border-radius: 12px; -fx-padding: 12px;" HBox.hgrow="ALWAYS">
+                                <Label style="-fx-font-weight: bold; -fx-font-size: 10.5px;" text="RECTO" />
+                                <Label fx:id="lblCinTexte" style="-fx-font-size: 12px; -fx-font-weight: bold;" wrapText="true" />
+                            </VBox>
+                            <VBox spacing="6.0" style="-fx-border-color: #E2DFE7; -fx-border-radius: 12px; -fx-padding: 12px;" HBox.hgrow="ALWAYS">
+                                <Label style="-fx-font-weight: bold; -fx-font-size: 10.5px;" text="DOCUMENT CIN" />
+                                <StackPane fx:id="cinPreviewContainer" prefHeight="86.0" />
+                            </VBox>
+                        </HBox>
+                    </VBox>
+
+                    <VBox prefWidth="300.0" spacing="6.0">
+                        <Label style="-fx-font-weight: bold; -fx-font-size: 12px;" text="Motif du refus *" />
+                        <TextArea fx:id="txtMotifRefus" prefRowCount="4"
+                                  promptText="Ex : Photo de la CIN floue, veuillez joindre un scan lisible."
+                                  styleClass="zone-texte-pilule" wrapText="true" />
+                    </VBox>
+                </HBox>
+
+                <Region VBox.vgrow="ALWAYS" />
+
+                <HBox spacing="12.0">
+                    <Button fx:id="btnValider" maxWidth="Infinity" onAction="#validerDossier" styleClass="bouton-succes"
+                            text="✓ Valider (Démarre 1 mois d'essai)" HBox.hgrow="ALWAYS" />
+                    <Button fx:id="btnRefuserModif" maxWidth="Infinity" onAction="#refuserPourModification"
+                            styleClass="bouton-contour" text="Refuser pour modification" HBox.hgrow="ALWAYS" />
+                    <Button fx:id="btnRefuserDef" maxWidth="Infinity" onAction="#refuserDefinitivement"
+                            styleClass="bouton-contour-rouge" text="✕ Refuser définitivement (Bloque e-mail et CIN)" HBox.hgrow="ALWAYS" />
+                </HBox>
+
+                <Label styleClass="texte-secondaire" style="-fx-font-size: 11px;"
+                       text="3 soumissions maximum · Motif obligatoire pour les deux refus." />
+            </VBox>
+        </HBox>
+    </VBox>
+</VBox>

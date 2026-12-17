@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.chart.BarChart?>
+<?import javafx.scene.chart.CategoryAxis?>
+<?import javafx.scene.chart.NumberAxis?>
+<?import javafx.scene.chart.PieChart?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.VBox?>
+
+<ScrollPane fitToWidth="true" hbarPolicy="NEVER" styleClass="scroll-transparent"
+            xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="com.allotech.controller.AdminDashboardController">
+    <VBox spacing="16.0">
+        <!-- En-tete avec selecteur de periode + export rapport -->
+        <HBox alignment="CENTER_LEFT" spacing="12.0">
+            <VBox spacing="3.0" HBox.hgrow="ALWAYS">
+                <Label styleClass="titre-page" text="Tableau de bord" />
+                <Label styleClass="texte-secondaire" text="AlloTech · Vue d'ensemble de la plateforme" />
+            </VBox>
+            <Button onAction="#exporterRapport" styleClass="bouton-secondaire" text="Exporter rapport" />
+            <HBox spacing="6.0">
+                <Button fx:id="btnJour" onAction="#choisirJour" styleClass="segment-inactif" text="Jour" />
+                <Button fx:id="btnSemaine" onAction="#choisirSemaine" styleClass="segment-inactif" text="Semaine" />
+                <Button fx:id="btnMois" onAction="#choisirMois" styleClass="segment-actif" text="Mois" />
+                <Button fx:id="btnAnnee" onAction="#choisirAnnee" styleClass="segment-inactif" text="Année" />
+            </HBox>
+        </HBox>
+
+        <!-- 5 Cartes KPI (Figma 05) -->
+        <HBox spacing="14.0">
+            <VBox spacing="6.0" styleClass="carte-violette" HBox.hgrow="ALWAYS">
+                <padding><Insets bottom="18.0" left="18.0" right="18.0" top="16.0" /></padding>
+                <Label style="-fx-text-fill: #F6D5F7; -fx-font-size: 12px;" text="Utilisateurs inscrits" />
+                <Label fx:id="lblKpiUsers" style="-fx-text-fill: #FFFFFF; -fx-font-size: 28px; -fx-font-weight: bold;" text="0" />
+                <Label fx:id="lblKpiUsersDetail" style="-fx-text-fill: #E6CCE8; -fx-font-size: 11px;" />
+            </VBox>
+
+            <VBox spacing="6.0" styleClass="carte" HBox.hgrow="ALWAYS">
+                <padding><Insets bottom="18.0" left="18.0" right="18.0" top="16.0" /></padding>
+                <Label styleClass="texte-secondaire" text="Artisans vérifiés" />
+                <Label fx:id="lblKpiArtisans" style="-fx-text-fill: #351C4D; -fx-font-size: 28px; -fx-font-weight: bold;" text="0" />
+                <Label styleClass="texte-secondaire" style="-fx-font-size: 11px;" text="CIN validée par l'Admin" />
+            </VBox>
+
+            <VBox spacing="6.0" styleClass="carte" HBox.hgrow="ALWAYS">
+                <padding><Insets bottom="18.0" left="18.0" right="18.0" top="16.0" /></padding>
+                <Label styleClass="texte-secondaire" text="Revenus abonnements" />
+                <Label fx:id="lblKpiRevenus" style="-fx-text-fill: #351C4D; -fx-font-size: 26px; -fx-font-weight: bold;" text="0 DH" />
+                <Label styleClass="texte-secondaire" style="-fx-font-size: 11px;" text="Plans actifs" />
+            </VBox>
+
+            <VBox spacing="6.0" styleClass="carte" HBox.hgrow="ALWAYS">
+                <padding><Insets bottom="18.0" left="18.0" right="18.0" top="16.0" /></padding>
+                <Label styleClass="texte-secondaire" text="Signalements à traiter" />
+                <Label fx:id="lblKpiSignalements" style="-fx-text-fill: #351C4D; -fx-font-size: 28px; -fx-font-weight: bold;" text="0" />
+                <Label styleClass="texte-secondaire" style="-fx-font-size: 11px;" text="Décisions en attente" />
+            </VBox>
+
+            <VBox spacing="6.0" styleClass="carte" HBox.hgrow="ALWAYS">
+                <padding><Insets bottom="18.0" left="18.0" right="18.0" top="16.0" /></padding>
+                <Label styleClass="texte-secondaire" text="Demandes" />
+                <Label fx:id="lblKpiDemandes" style="-fx-text-fill: #351C4D; -fx-font-size: 28px; -fx-font-weight: bold;" text="0" />
+                <Label fx:id="lblKpiDemandesSub" styleClass="texte-secondaire" style="-fx-font-size: 11px;" />
+            </VBox>
+        </HBox>
+
+        <!-- Verification d'identite (CIN) -->
+        <VBox spacing="12.0" styleClass="carte">
+            <padding><Insets bottom="18.0" left="20.0" right="20.0" top="18.0" /></padding>
+            <HBox alignment="CENTER_LEFT">
+                <Label styleClass="titre-carte" text="Vérification d'Identité (CIN)" />
+                <Region HBox.hgrow="ALWAYS" />
+                <Button onAction="#ouvrirValidationDossiers" styleClass="bouton-secondaire" text="Consulter les dossiers" />
+            </HBox>
+            <VBox fx:id="listeVerificationBox" spacing="10.0" />
+        </VBox>
+
+        <!-- Signalements recents -->
+        <VBox spacing="12.0" styleClass="carte">
+            <padding><Insets bottom="18.0" left="20.0" right="20.0" top="18.0" /></padding>
+            <HBox alignment="CENTER_LEFT">
+                <Label styleClass="titre-carte" text="Signalements Récents" />
+                <Region HBox.hgrow="ALWAYS" />
+                <Button onAction="#ouvrirReclamations" styleClass="bouton-secondaire" text="Ouvrir les réclamations" />
+            </HBox>
+            <HBox spacing="12.0" styleClass="entete-tableau-violet">
+                <Label prefWidth="160.0" style="-fx-text-fill: #FFFFFF; -fx-font-weight: bold; -fx-font-size: 12px;" text="Technicien visé" />
+                <Label style="-fx-text-fill: #FFFFFF; -fx-font-weight: bold; -fx-font-size: 12px;" text="Motif" HBox.hgrow="ALWAYS" maxWidth="Infinity" />
+                <Label prefWidth="140.0" style="-fx-text-fill: #FFFFFF; -fx-font-weight: bold; -fx-font-size: 12px;" text="Client plaignant" />
+                <Label prefWidth="260.0" style="-fx-text-fill: #FFFFFF; -fx-font-weight: bold; -fx-font-size: 12px;" text="Actions Admin" />
+            </HBox>
+            <VBox fx:id="listeSignalementsBox" spacing="8.0" />
+        </VBox>
+
+        <!-- Analyses multidimensionnelles (Graphiques JavaFX - Iteration 3) -->
+        <HBox spacing="16.0">
+            <VBox spacing="8.0" styleClass="carte" HBox.hgrow="ALWAYS">
+                <padding><Insets bottom="16.0" left="18.0" right="18.0" top="16.0" /></padding>
+                <Label styleClass="titre-carte" text="Techniciens par catégorie" />
+                <BarChart fx:id="barChartCategories" legendVisible="false" prefHeight="240.0">
+                    <xAxis><CategoryAxis label="Catégorie" /></xAxis>
+                    <yAxis><NumberAxis label="Effectif" /></yAxis>
+                </BarChart>
+            </VBox>
+
+            <VBox spacing="8.0" styleClass="carte" HBox.hgrow="ALWAYS">
+                <padding><Insets bottom="16.0" left="18.0" right="18.0" top="16.0" /></padding>
+                <Label styleClass="titre-carte" text="Répartition des demandes par statut" />
+                <PieChart fx:id="pieChartDemandes" prefHeight="240.0" />
+            </VBox>
+        </HBox>
+    </VBox>
+</ScrollPane>
