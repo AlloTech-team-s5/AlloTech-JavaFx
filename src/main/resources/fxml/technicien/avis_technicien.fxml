@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.VBox?>
+
+<VBox spacing="14.0" xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="com.allotech.controller.AvisTechnicienController">
+
+    <VBox spacing="3.0">
+        <Label styleClass="titre-page" text="Avis &amp; Signalements Reçus" />
+        <Label styleClass="texte-secondaire" text="Retours clients, score recalculé et décisions de l'administrateur." />
+    </VBox>
+
+    <!-- Bandeau rose superieur (Figma 14) -->
+    <HBox alignment="CENTER_LEFT" spacing="16.0" styleClass="bandeau-prix-verrouille">
+        <padding>
+            <Insets bottom="12.0" left="18.0" right="24.0" top="12.0" />
+        </padding>
+        <Label fx:id="lblNbAvisBadge"
+               style="-fx-background-color: #FFFFFF; -fx-text-fill: #351C4D; -fx-font-weight: bold; -fx-background-radius: 20px; -fx-padding: 8px 20px;" />
+        <Region HBox.hgrow="ALWAYS" />
+        <Label fx:id="lblScoreMoyenBanner" style="-fx-font-size: 20px; -fx-font-weight: bold; -fx-text-fill: #351C4D;" />
+    </HBox>
+
+    <HBox spacing="18.0" VBox.vgrow="ALWAYS">
+        <VBox spacing="10.0" styleClass="carte" HBox.hgrow="ALWAYS">
+            <padding>
+                <Insets bottom="20.0" left="20.0" right="20.0" top="20.0" />
+            </padding>
+            <Label styleClass="titre-carte" text="Avis Clients Reçus" />
+            <Label fx:id="lblSousTitreAvis" styleClass="texte-secondaire" />
+            <ScrollPane fitToWidth="true" hbarPolicy="NEVER" styleClass="scroll-transparent" VBox.vgrow="ALWAYS">
+                <VBox fx:id="listeAvisBox" spacing="10.0" />
+            </ScrollPane>
+        </VBox>
+
+        <VBox maxWidth="420.0" minWidth="340.0" prefWidth="390.0" spacing="10.0" styleClass="carte">
+            <padding>
+                <Insets bottom="20.0" left="20.0" right="20.0" top="20.0" />
+            </padding>
+            <Label styleClass="titre-carte" text="Signalements Reçus &amp; Décisions de l'Administrateur" wrapText="true" />
+            <ScrollPane fitToWidth="true" hbarPolicy="NEVER" styleClass="scroll-transparent" VBox.vgrow="ALWAYS">
+                <VBox fx:id="listeSignalementsBox" spacing="10.0" />
+            </ScrollPane>
+        </VBox>
+    </HBox>
+</VBox>
