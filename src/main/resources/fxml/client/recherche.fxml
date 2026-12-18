@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.control.TextArea?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.VBox?>
+
+<VBox spacing="16.0" xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="com.allotech.controller.RechercheController">
+
+    <!-- En-tete -->
+    <VBox spacing="3.0">
+        <Label styleClass="titre-page" text="Trouver un technicien" />
+        <Label styleClass="texte-secondaire" text="Des artisans vérifiés, dans votre ville et selon votre besoin." />
+    </VBox>
+
+    <!-- Barre de filtres multicriteres (Figma 03) -->
+    <HBox alignment="CENTER_LEFT" spacing="12.0" styleClass="carte">
+        <padding>
+            <Insets bottom="10.0" left="14.0" right="18.0" top="10.0" />
+        </padding>
+        <ComboBox fx:id="cmbCategorie" prefWidth="170.0" styleClass="combo-pilule" />
+        <ComboBox fx:id="cmbVille" prefWidth="150.0" styleClass="combo-pilule" />
+        <ComboBox fx:id="cmbNoteMin" prefWidth="135.0" styleClass="combo-pilule" />
+        <TextField fx:id="txtMotCle" prefWidth="180.0" promptText="Nom, métier, mot-clé..." styleClass="champ-pilule" />
+        <Region HBox.hgrow="ALWAYS" />
+        <Label fx:id="lblVilleClient" styleClass="texte-secondaire" style="-fx-font-weight: bold;" />
+    </HBox>
+
+    <!-- Corps 2 colonnes : resultats a gauche + panneau Demander un service a droite -->
+    <HBox spacing="20.0" VBox.vgrow="ALWAYS">
+        <ScrollPane fitToWidth="true" hbarPolicy="NEVER" styleClass="scroll-transparent" HBox.hgrow="ALWAYS">
+            <VBox fx:id="listeTechniciensBox" spacing="14.0">
+                <padding>
+                    <Insets bottom="8.0" right="6.0" />
+                </padding>
+            </VBox>
+        </ScrollPane>
+
+        <!-- Panneau sticky droit : Demander un service -->
+        <VBox maxWidth="350.0" minWidth="320.0" prefWidth="335.0" spacing="12.0" styleClass="carte">
+            <padding>
+                <Insets bottom="22.0" left="22.0" right="22.0" top="22.0" />
+            </padding>
+
+            <Label styleClass="titre-page" style="-fx-font-size: 20px;" text="Demander un service" />
+
+            <VBox spacing="5.0">
+                <Label style="-fx-font-weight: bold; -fx-font-size: 12px;" text="Technicien sélectionné" />
+                <Label fx:id="lblTechSelectionne" alignment="CENTER" maxWidth="Infinity"
+                       style="-fx-background-color: #F6D5F7; -fx-text-fill: #351C4D; -fx-font-weight: bold; -fx-background-radius: 18px; -fx-padding: 10px 14px;"
+                       text="Sélectionnez un technicien" />
+            </VBox>
+
+            <VBox spacing="5.0">
+                <Label style="-fx-font-weight: bold; -fx-font-size: 12px;" text="Titre du problème" />
+                <TextField fx:id="txtTitreProbleme" promptText="Ex : Fuite de cuisine" styleClass="champ-pilule" />
+            </VBox>
+
+            <VBox spacing="5.0" VBox.vgrow="ALWAYS">
+                <Label style="-fx-font-weight: bold; -fx-font-size: 12px;" text="Description du problème" />
+                <TextArea fx:id="txtDescriptionProbleme" prefRowCount="5"
+                          promptText="Décrivez le problème, sa localisation et vos disponibilités..."
+                          styleClass="zone-texte-pilule" wrapText="true" VBox.vgrow="ALWAYS" />
+            </VBox>
+
+            <Label fx:id="lblQuotaDemandes" maxWidth="Infinity"
+                   style="-fx-background-color: #F6D5F7; -fx-text-fill: #351C4D; -fx-font-weight: bold; -fx-font-size: 12px; -fx-background-radius: 14px; -fx-padding: 12px 14px;"
+                   wrapText="true" />
+
+            <Button fx:id="btnEnvoyerDemande" maxWidth="Infinity" onAction="#confirmerEnvoiDemande"
+                    styleClass="bouton-principal" text="Confirmer et envoyer la demande" />
+
+            <Label alignment="CENTER" maxWidth="Infinity" styleClass="texte-secondaire" style="-fx-font-size: 11px;"
+                   text="Votre demande est envoyée à l'artisan sélectionné." />
+        </VBox>
+    </HBox>
+</VBox>
