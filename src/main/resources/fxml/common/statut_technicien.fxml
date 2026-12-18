@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+
+<VBox prefHeight="760.0" prefWidth="1180.0" spacing="24.0" style="-fx-background-color: #DFDFE4;"
+      xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="com.allotech.controller.StatutTechnicienController">
+    <padding>
+        <Insets bottom="32.0" left="48.0" right="48.0" top="32.0" />
+    </padding>
+
+    <!-- En-tete -->
+    <HBox alignment="CENTER_LEFT" spacing="16.0">
+        <VBox spacing="4.0" HBox.hgrow="ALWAYS">
+            <Label style="-fx-font-size: 24px; -fx-font-weight: bold; -fx-text-fill: #24192C;" text="AlloTech" />
+            <Label styleClass="titre-page" text="Statut de votre compte Technicien" />
+        </VBox>
+        <VBox alignment="CENTER_RIGHT" spacing="8.0">
+            <Button onAction="#ouvrirNotifications" styleClass="bouton-notif" text="Notifications">
+                <graphic>
+                    <StackPane fx:id="iconeNotifContainer" prefHeight="16.0" prefWidth="16.0" />
+                </graphic>
+            </Button>
+            <Button onAction="#seDeconnecter" styleClass="bouton-notif" text="Se déconnecter" />
+        </VBox>
+    </HBox>
+
+    <Region VBox.vgrow="ALWAYS" />
+
+    <!-- Carte unique affichee selon le statut -->
+    <StackPane alignment="CENTER">
+        <!-- 1. EN_ATTENTE -->
+        <VBox fx:id="cardEnAttente" maxWidth="640.0" spacing="16.0" styleClass="carte-violette">
+            <padding>
+                <Insets bottom="32.0" left="34.0" right="34.0" top="28.0" />
+            </padding>
+            <Label styleClass="badge-violet" text="EN_ATTENTE" />
+            <Label style="-fx-font-size: 22px; -fx-font-weight: bold; -fx-text-fill: #FFFFFF;" wrapText="true"
+                   text="Votre dossier est en cours de vérification par l'administrateur." />
+            <Label style="-fx-font-size: 13px; -fx-text-fill: #F6D5F7;" wrapText="true"
+                   text="Vous serez informé de la décision après examen de votre CV, de votre photo et de votre CIN." />
+            <Label alignment="CENTER" maxWidth="Infinity"
+                   style="-fx-background-color: #FFFFFF; -fx-text-fill: #24192C; -fx-font-weight: bold; -fx-background-radius: 20px; -fx-padding: 12px 18px;"
+                   text="Aucune autre page accessible" />
+        </VBox>
+
+        <!-- 2. REFUSE (modifications possibles) -->
+        <VBox fx:id="cardRefuse" maxWidth="640.0" spacing="16.0" styleClass="carte">
+            <padding>
+                <Insets bottom="32.0" left="34.0" right="34.0" top="28.0" />
+            </padding>
+            <Label styleClass="badge-ambre" text="REFUSE · À MODIFIER" />
+            <Label styleClass="titre-page" text="Dossier à modifier" />
+            <Label fx:id="lblMotifRefus" styleClass="message-erreur" style="-fx-font-size: 13px;" wrapText="true" />
+            <Label fx:id="lblSoumissions" style="-fx-font-size: 13px; -fx-font-weight: bold; -fx-text-fill: #351C4D;" />
+
+            <HBox spacing="12.0">
+                <Button fx:id="btnReuploadCv" maxWidth="Infinity" onAction="#choisirNouveauCv"
+                        styleClass="bouton-secondaire" text="CV" HBox.hgrow="ALWAYS" />
+                <Button fx:id="btnReuploadPhoto" maxWidth="Infinity" onAction="#choisirNouvellePhoto"
+                        styleClass="bouton-secondaire" text="Photo de profil" HBox.hgrow="ALWAYS" />
+                <Button fx:id="btnReuploadCin" maxWidth="Infinity" onAction="#choisirNouvelleCin"
+                        styleClass="bouton-secondaire" text="CIN · Admin uniquement" HBox.hgrow="ALWAYS" />
+            </HBox>
+
+            <Label fx:id="lblFeedback" styleClass="message-erreur" wrapText="true" />
+
+            <Button fx:id="btnRenvoyerDossier" maxWidth="Infinity" onAction="#renvoyerDossier"
+                    styleClass="bouton-principal" text="Renvoyer mon dossier" />
+        </VBox>
+
+        <!-- 3. REFUSE_DEFINITIF -->
+        <VBox fx:id="cardRefuseDefinitif" maxWidth="640.0" spacing="14.0"
+              style="-fx-background-color: #FFFFFF; -fx-background-radius: 20px; -fx-border-color: #B91C1C; -fx-border-width: 1.5; -fx-border-radius: 20px;">
+            <padding>
+                <Insets bottom="32.0" left="34.0" right="34.0" top="28.0" />
+            </padding>
+            <Label styleClass="badge-rouge" text="REFUSE_DEFINITIF" />
+            <Label styleClass="titre-page" text="Votre dossier a été refusé définitivement." wrapText="true" />
+            <Label fx:id="lblMotifRefusDefinitif" styleClass="message-erreur" style="-fx-font-size: 13px;" wrapText="true" />
+            <Label styleClass="texte-secondaire" wrapText="true"
+                   text="Aucun renvoi possible. L'e-mail et la CIN sont bloqués pour toute nouvelle inscription." />
+        </VBox>
+
+        <!-- 4. SUSPENDU -->
+        <VBox fx:id="cardSuspendu" maxWidth="640.0" spacing="14.0" styleClass="carte">
+            <padding>
+                <Insets bottom="32.0" left="34.0" right="34.0" top="28.0" />
+            </padding>
+            <Label styleClass="badge-ambre" text="SUSPENDU" />
+            <Label styleClass="titre-page" text="Compte suspendu" />
+            <Label styleClass="message-erreur" style="-fx-font-size: 13px;"
+                   text="Compte suspendu suite à une décision administrative ou réclamation client." wrapText="true" />
+            <Label styleClass="texte-secondaire" wrapText="true"
+                   text="L'accès aux autres pages est bloqué. La suspension peut être levée par l'administrateur." />
+        </VBox>
+    </StackPane>
+
+    <Region VBox.vgrow="ALWAYS" />
+
+    <Label styleClass="texte-secondaire" text="Retours après connexion · Un seul état est présenté selon le dossier et le statut du compte." />
+</VBox>
