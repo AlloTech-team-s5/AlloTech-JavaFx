@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.VBox?>
+
+<VBox spacing="14.0" xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="com.allotech.controller.AdminParametresController">
+
+    <VBox spacing="3.0">
+        <Label styleClass="titre-page" text="Paramètres Admin" />
+        <Label styleClass="texte-secondaire" text="Catégories de métiers, plans d'abonnement et sécurité du compte administrateur." />
+    </VBox>
+
+    <HBox spacing="20.0" VBox.vgrow="ALWAYS">
+        <!-- Colonne gauche : Categories de metiers (P1) -->
+        <VBox spacing="12.0" styleClass="carte" HBox.hgrow="ALWAYS">
+            <padding><Insets bottom="22.0" left="22.0" right="22.0" top="22.0" /></padding>
+            <HBox alignment="CENTER_LEFT">
+                <Label styleClass="titre-carte" text="Catégories de métiers" />
+                <Region HBox.hgrow="ALWAYS" />
+                <Button onAction="#ajouterCategorie" styleClass="bouton-secondaire" text="+ Ajouter" />
+            </HBox>
+            <ScrollPane fitToWidth="true" hbarPolicy="NEVER" styleClass="scroll-transparent" VBox.vgrow="ALWAYS">
+                <VBox fx:id="listeCategoriesBox" spacing="10.0" />
+            </ScrollPane>
+            <Label styleClass="texte-secondaire" style="-fx-font-size: 11px;"
+                   text="Une catégorie utilisée n'est jamais supprimée : désactivation uniquement (RG14)." />
+        </VBox>
+
+        <!-- Colonne droite : Plans d'abonnement (P6) + Mot de passe Admin -->
+        <VBox spacing="12.0" styleClass="carte" HBox.hgrow="ALWAYS">
+            <padding><Insets bottom="22.0" left="22.0" right="22.0" top="22.0" /></padding>
+            <HBox alignment="CENTER_LEFT">
+                <Label styleClass="titre-carte" text="Plans d'abonnement" />
+                <Region HBox.hgrow="ALWAYS" />
+                <Button onAction="#ajouterPlan" styleClass="bouton-secondaire" text="+ Ajouter un plan" />
+            </HBox>
+            <ScrollPane fitToWidth="true" hbarPolicy="NEVER" styleClass="scroll-transparent" VBox.vgrow="ALWAYS">
+                <VBox fx:id="listePlansBox" spacing="10.0" />
+            </ScrollPane>
+            <Label styleClass="texte-secondaire" style="-fx-font-size: 11px;"
+                   text="Plans utilisés : désactiver, ne pas supprimer (RG14)." />
+            <Button maxWidth="Infinity" onAction="#modifierMotDePasseAdmin" styleClass="bouton-principal"
+                    text="Modifier le mot de passe Admin" />
+        </VBox>
+    </HBox>
+</VBox>
